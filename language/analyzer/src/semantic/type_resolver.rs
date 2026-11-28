@@ -504,6 +504,7 @@ pub fn resolve_statement_type(
         StatementVariant::DerefPointer(spanned) => {
             *resolve_statement_type(spanned, variable_map, errors)?
         },
+        StatementVariant::While { .. } => Type::Void,
     };
 
     Ok(Box::new(resolved_type))

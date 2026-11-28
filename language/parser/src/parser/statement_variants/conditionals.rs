@@ -104,7 +104,7 @@ pub fn conditional_expr<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
     })
 }
 
-fn parse_expr_body<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
+pub fn parse_expr_body<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
     tkns: &mut S,
 ) -> Result<Branch, anyhow::Error>
 {
@@ -130,7 +130,7 @@ fn parse_expr_body<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
     })
 }
 
-fn parse_condition<S: Streamable<Spanned<Token>>>(
+pub fn parse_condition<S: Streamable<Spanned<Token>>>(
     tkns: &mut S,
 ) -> Result<Spanned<StatementVariant>, anyhow::Error>
 {

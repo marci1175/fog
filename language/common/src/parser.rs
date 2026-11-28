@@ -915,6 +915,11 @@ pub enum StatementVariant
     },
 
     Loop(Vec<Spanned<StatementVariant>>),
+    
+    While {
+        condition: Box<Spanned<StatementVariant>>,
+        body: Branch,
+    },
 
     ControlFlow(ControlFlowType),
 
@@ -1035,6 +1040,13 @@ impl Spanned<StatementVariant>
             },
             StatementVariant::DerefPointer(spanned) => {
                 spanned.map_mut_child_statements(closure);
+            },
+            StatementVariant::While { condition, body: branch } => {
+                condition.map_mut_child_statements(closure);
+
+                for stmt in &mut branch.body {
+                    stmt.map_mut_child_statements(closure);
+                }
             },
 
             // Nowhere to traverse to
