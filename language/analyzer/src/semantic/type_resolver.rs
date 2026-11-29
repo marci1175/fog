@@ -199,7 +199,7 @@ fn resize(dest_ty: Type, value: &mut Value) -> anyhow::Result<()>
     Ok(())
 }
 
-/// Ink itt ilyen "rule"okat kellene felallitani amely minden statementre igaz
+/// Inkább itt ilyen "rule"okat kellene felallitani amely minden statementre igaz
 fn resolve_numerical_size_in_statement(
     stmt: &mut Spanned<StatementVariant>,
     errors: &mut Vec<Spanned<anyhow::Error>>,

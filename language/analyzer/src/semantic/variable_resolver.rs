@@ -37,6 +37,9 @@ impl<'a> IdentifierMap<'a>
         else if let Some(item) = self.items.get_item(self.path, identifier) {
             common::parser::ResolvedItemReference::Type(item.clone())
         }
+        else if let Some(sig) = self.function_sigs.get_item(self.path, identifier) {
+            ResolvedItemReference::Function(sig.clone())
+        }
         // Search ident in external declerations
         else if let Some(external_decl) =
             self.external_declerations.get_item(self.path, identifier)
