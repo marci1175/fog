@@ -5,13 +5,13 @@ use common::{
 
 use common::{
     anyhow::{self},
-    ty::{OrdMap, OrdSet, Type},
     error::{Spanned, parser::ParserError, syntax::SyntaxError},
     parser::{
         Context, ItemVisibility, MathematicalSymbol, StatementVariant, Stream, Streamable,
         VARIABLE_ID_SOURCE, find_closing_braces,
     },
     tokenizer::{Token, TokenDiscriminants},
+    ty::{OrdMap, OrdSet, Type},
 };
 
 use crate::parser::{

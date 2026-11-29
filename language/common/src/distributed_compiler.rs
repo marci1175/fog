@@ -3,9 +3,9 @@ use std::{net::SocketAddr, path::PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ty::OrdSet,
     compiler::{BuildManifest, ProjectConfig},
     dependency_manager::DependencyInformation,
+    ty::OrdSet,
 };
 
 #[derive(Debug, Deserialize, Serialize, Clone, Default)]

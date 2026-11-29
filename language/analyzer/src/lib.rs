@@ -2,11 +2,11 @@ use std::collections::HashMap;
 
 use common::{
     anyhow,
-    ty::Type,
     error::{Spanned, analyzer::AnalyzerError},
     imports::{ExternalDeclerationType, ImportType},
     parser::{CustomItem, FunctionSignature, GlobalContext, PathMap},
     tracing::info,
+    ty::Type,
 };
 
 use crate::semantic::{

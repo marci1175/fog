@@ -1,5 +1,11 @@
 use common::{
-    anyhow, ty::{NotNan, Type, Value}, error::{Spanned, analyzer::AnalyzerError}, parser::{CustomItem, FunctionArgumentIdentifier, FunctionSignature, ResolvedItemReference, StatementVariant},
+    anyhow,
+    error::{Spanned, analyzer::AnalyzerError},
+    parser::{
+        CustomItem, FunctionArgumentIdentifier, FunctionSignature, ResolvedItemReference,
+        StatementVariant,
+    },
+    ty::{NotNan, Type, Value},
 };
 
 use crate::{VariableMap, semantic::control_flow_resolver::verify_control_flow};
@@ -293,7 +299,10 @@ fn resolve_numerical_size_in_statement(
                 return Ok(());
             }
 
-            resize(ty.clone(), value)?;
+            // If an error occurs during the resizeing store it. (we should return it immediately)
+            if let Err(err) = resize(ty.clone(), value) {
+                errors.push(stmt.rewrap_value(err));
+            }
         },
         StatementVariant::NegateValue(value) => {
             resolve_numerical_size_in_statement(value, errors, target_type)?;

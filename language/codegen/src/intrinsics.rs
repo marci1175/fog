@@ -1,9 +1,9 @@
 use common::{
     anyhow,
-    ty::OrdSet,
     error::codegen::CodeGenError,
     inkwell::{attributes::Attribute, context::Context, values::FunctionValue},
     parser::CompilerInstruction,
+    ty::OrdSet,
 };
 
 pub fn add_compiler_hints_to_fn(

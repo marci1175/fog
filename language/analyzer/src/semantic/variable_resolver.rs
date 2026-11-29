@@ -156,7 +156,7 @@ pub fn resolve_identifiers(
                         };
                     }
 
-                    true
+                    Ok(true)
                 });
             },
         }

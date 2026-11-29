@@ -4,12 +4,12 @@ use crate::cli::CliCommand;
 use clap::Parser;
 use common::{
     anyhow,
-    ty::OrdSet,
     compiler::{BuildManifest, ProjectConfig},
     error::{application::ApplicationError, linker::LinkerError},
     toml,
     tracing::{info, warn},
     tracing_subscriber,
+    ty::OrdSet,
 };
 use compiler::CompilerInstance;
 use linker::link;

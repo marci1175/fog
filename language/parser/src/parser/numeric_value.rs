@@ -1,9 +1,9 @@
 use common::{
     anyhow,
-    ty::{NotNan, TypeDiscriminants, Value},
     error::{Spanned, parser::ParserError},
     parser::{MathematicalSymbol, NUMERIC_SUFFIX, StatementVariant, Streamable},
     tokenizer::Token,
+    ty::{NotNan, TypeDiscriminants, Value},
 };
 
 use crate::parser::statement::parse_expr;

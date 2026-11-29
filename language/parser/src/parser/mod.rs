@@ -10,7 +10,6 @@ use std::hint::cold_path;
 
 use common::{
     anyhow::Result,
-    ty::OrdSet,
     compiler::ProjectConfig,
     error::{Spanned, parser::ParserError, syntax::SyntaxError},
     parser::{
@@ -18,6 +17,7 @@ use common::{
         parse_compiler_instruction,
     },
     tokenizer::{Token, TokenDiscriminants},
+    ty::OrdSet,
 };
 
 use crate::parser::{

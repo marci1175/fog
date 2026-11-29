@@ -2,8 +2,8 @@ use strum::IntoStaticStr;
 use thiserror::Error;
 
 use crate::{
-    ty::{Type, Value},
     parser::StatementVariant,
+    ty::{Type, Value},
 };
 
 #[derive(Debug, Error, IntoStaticStr)]
@@ -43,7 +43,7 @@ pub enum AnalyzerError
         "Identifier referenced could not be resolved in current context. Check spelling of the identifier."
     )]
     IdentifierNotFound,
-    #[error("The value `{0}` cannot be fit into the destination type `{1}`.")]
+    #[error("The value `{0}` cannot be fit into the destination type `{1}` without data loss.")]
     UnsupportedValueByType(Box<Value>, Box<Type>),
     #[error(
         "[INTERNAL ERROR] Value with type `{0}` is not numerical. Check where the automatic type resolver should be applied and primitive type check beforehand."

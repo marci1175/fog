@@ -2,7 +2,6 @@ use std::collections::HashMap;
 
 use common::{
     anyhow::{self, Result},
-    ty::Type,
     error::Spanned,
     inkwell::{
         builder::Builder,
@@ -11,6 +10,7 @@ use common::{
         values::{IntValue, PointerValue},
     },
     parser::{StatementVariant, UniqueId},
+    ty::Type,
 };
 
 pub fn allocate_string<'a>(

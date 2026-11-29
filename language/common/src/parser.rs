@@ -8,10 +8,10 @@ use strum::{EnumDiscriminants, EnumTryAs};
 use strum_macros::Display;
 
 use crate::{
-    ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
     error::{SpanInfo, Spanned, parser::ParserError, syntax::SyntaxError},
     imports::{ExternalDeclerationType, ImportType},
     tokenizer::{Token, TokenDiscriminants},
+    ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
 };
 use std::hash::Hash;
 
@@ -915,8 +915,9 @@ pub enum StatementVariant
     },
 
     Loop(Vec<Spanned<StatementVariant>>),
-    
-    While {
+
+    While
+    {
         condition: Box<Spanned<StatementVariant>>,
         body: Branch,
     },
@@ -935,117 +936,121 @@ pub enum StatementVariant
 
 impl Spanned<StatementVariant>
 {
-    pub fn map_mut_child_statements<FN: FnMut(&mut Self) -> bool>(&mut self, closure: &mut FN)
+    pub fn map_mut_child_statements<FN: FnMut(&mut Self) -> anyhow::Result<bool>>(&mut self, closure: &mut FN) -> anyhow::Result<()>
     {
         // Call the closure on the current statement
-        let should_continue = (closure)(self);
+        // If an error is returned we should stop iterating on the child statements and return the error.
+        let should_continue = (closure)(self)?;
 
         // If the closure signals that it does not want to continue stop walking the statements.
         if !should_continue {
-            return;
+            return Ok(());
         }
 
         // Consume the next child statement
         match &mut self.inner {
             StatementVariant::NewVariable { variable_value, .. } => {
-                variable_value.map_mut_child_statements(closure);
+                variable_value.map_mut_child_statements(closure)?;
             },
             StatementVariant::ArrayReference {
                 variable_reference, ..
             } => {
-                variable_reference.map_mut_child_statements(closure);
+                variable_reference.map_mut_child_statements(closure)?;
             },
             StatementVariant::StructPropertyAccess {
                 variable_reference,
                 field_name: _,
             } => {
-                variable_reference.map_mut_child_statements(closure);
+                variable_reference.map_mut_child_statements(closure)?;
             },
             StatementVariant::TypeCast(spanned, _) => {
-                spanned.map_mut_child_statements(closure);
+                spanned.map_mut_child_statements(closure)?;
             },
             StatementVariant::MathematicalExpression { lhs, rhs, .. } => {
-                lhs.map_mut_child_statements(closure);
-                rhs.map_mut_child_statements(closure);
+                lhs.map_mut_child_statements(closure)?;
+                rhs.map_mut_child_statements(closure)?;
             },
             StatementVariant::NegateValue(spanned) => {
-                spanned.map_mut_child_statements(closure);
+                spanned.map_mut_child_statements(closure)?;
             },
             StatementVariant::FunctionCall {
                 identifier,
                 arguments,
             } => {
-                identifier.map_mut_child_statements(closure);
+                identifier.map_mut_child_statements(closure)?;
 
                 for (_arg_ident, argument) in arguments.iter_mut() {
-                    argument.map_mut_child_statements(closure);
+                    argument.map_mut_child_statements(closure)?;
                 }
             },
             StatementVariant::SetValue { receiver, value } => {
-                receiver.map_mut_child_statements(closure);
-                value.map_mut_child_statements(closure);
+                receiver.map_mut_child_statements(closure)?;
+                value.map_mut_child_statements(closure)?;
             },
             StatementVariant::ModifyValueArithmetic {
                 receiver,
                 symbol: _,
                 value,
             } => {
-                receiver.map_mut_child_statements(closure);
-                value.map_mut_child_statements(closure);
+                receiver.map_mut_child_statements(closure)?;
+                value.map_mut_child_statements(closure)?;
             },
             StatementVariant::ReturnValue { value } => {
-                value.map_mut_child_statements(closure);
+                value.map_mut_child_statements(closure)?;
             },
             StatementVariant::Comparison { lhs, ord: _, rhs } => {
-                lhs.map_mut_child_statements(closure);
-                rhs.map_mut_child_statements(closure);
+                lhs.map_mut_child_statements(closure)?;
+                rhs.map_mut_child_statements(closure)?;
             },
             StatementVariant::LogicalOperation { lhs, op: _, rhs } => {
-                lhs.map_mut_child_statements(closure);
-                rhs.map_mut_child_statements(closure);
+                lhs.map_mut_child_statements(closure)?;
+                rhs.map_mut_child_statements(closure)?;
             },
             StatementVariant::If(if_statement) => {
-                if_statement.condition.map_mut_child_statements(closure);
+                if_statement.condition.map_mut_child_statements(closure)?;
 
                 for stmt in &mut if_statement.true_branch.body {
-                    stmt.map_mut_child_statements(closure);
+                    stmt.map_mut_child_statements(closure)?;
                 }
 
                 if let Some(false_branch) = &mut if_statement.false_branch {
                     for stmt in &mut false_branch.body {
-                        stmt.map_mut_child_statements(closure);
+                        stmt.map_mut_child_statements(closure)?;
                     }
                 }
             },
             StatementVariant::CodeBlock(statement_variants) => {
                 for stmt in statement_variants {
-                    stmt.map_mut_child_statements(closure);
+                    stmt.map_mut_child_statements(closure)?;
                 }
             },
             StatementVariant::Grouping { inner_expr } => {
-                inner_expr.map_mut_child_statements(closure);
+                inner_expr.map_mut_child_statements(closure)?;
             },
             StatementVariant::Loop(spanneds) => {
                 for stmt in spanneds {
-                    stmt.map_mut_child_statements(closure);
+                    stmt.map_mut_child_statements(closure)?;
                 }
             },
             StatementVariant::ArrayInitialization { values } => {
                 for stmt in values {
-                    stmt.map_mut_child_statements(closure);
+                    stmt.map_mut_child_statements(closure)?;
                 }
             },
             StatementVariant::GetPointerTo(spanned) => {
-                spanned.map_mut_child_statements(closure);
+                spanned.map_mut_child_statements(closure)?;
             },
             StatementVariant::DerefPointer(spanned) => {
-                spanned.map_mut_child_statements(closure);
+                spanned.map_mut_child_statements(closure)?;
             },
-            StatementVariant::While { condition, body: branch } => {
-                condition.map_mut_child_statements(closure);
+            StatementVariant::While {
+                condition,
+                body: branch,
+            } => {
+                condition.map_mut_child_statements(closure)?;
 
                 for stmt in &mut branch.body {
-                    stmt.map_mut_child_statements(closure);
+                    stmt.map_mut_child_statements(closure)?;
                 }
             },
 
@@ -1055,6 +1060,8 @@ impl Spanned<StatementVariant>
             | StatementVariant::Value(_)
             | StatementVariant::ControlFlow(_) => (),
         }
+
+        Ok(())
     }
 }
 

@@ -2,15 +2,17 @@ use std::path::PathBuf;
 use thiserror::Error;
 
 use crate::{
-    ty::Type,
     error::syntax::SyntaxError,
     parser::{StatementVariant, VariableReference},
     tokenizer::Token,
+    ty::Type,
 };
 
 #[derive(Clone, Debug, Error)]
 pub enum ParserError
 {
+    #[error("A condition has to return a boolean value.")]
+    ConditionBooleanRequired,
     #[error(
         "After the `if` (or elseif) keyword a condition is reqired. Example: ```if (x > 5) {{}}```"
     )]

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ty::Type, parser::FunctionSignature};
+use crate::{parser::FunctionSignature, ty::Type};
 
 #[derive(Deserialize, Serialize, Clone)]
 pub struct LibraryImport

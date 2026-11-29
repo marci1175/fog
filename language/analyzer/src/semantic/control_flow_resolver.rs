@@ -1,8 +1,8 @@
 use common::{
     anyhow,
-    ty::Type,
     error::{Spanned, analyzer::AnalyzerError},
     parser::StatementVariant,
+    ty::Type,
 };
 
 use crate::{VariableMap, semantic::type_resolver::resolve_statement_type};

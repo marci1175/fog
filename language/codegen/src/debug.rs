@@ -1,6 +1,5 @@
 use common::{
     anyhow::{self, Result},
-    ty::Type,
     get_unique_id,
     indexmap::IndexMap,
     inkwell::{
@@ -24,6 +23,7 @@ use common::{
         values::BasicValue,
     },
     parser::{CustomItem, FunctionDefinition, FunctionSignature},
+    ty::Type,
 };
 use std::{
     ffi::{CStr, CString},

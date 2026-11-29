@@ -1,6 +1,6 @@
 use thiserror::Error;
 
-use crate::{ty::Type, parser::FunctionSignature, tokenizer::Token};
+use crate::{parser::FunctionSignature, tokenizer::Token, ty::Type};
 
 #[derive(Clone, Debug, Error)]
 pub enum SyntaxError

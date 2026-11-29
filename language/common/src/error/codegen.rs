@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use thiserror::Error;
 
 use crate::{
-    ty::Type,
     parser::{CompilerInstruction, ItemVisibility, StatementVariant, UniqueId},
+    ty::Type,
 };
 
 #[derive(Debug, Error)]
