@@ -8,7 +8,7 @@ public function main(): int {
         printf("Hello");
     }
     
-    test(24.2);
+    test(24);
 
     return 0;
 }

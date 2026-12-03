@@ -1,6 +1,5 @@
 use std::{
-    fs::{self},
-    path::PathBuf,
+    backtrace, fs::{self}, path::PathBuf,
 };
 
 use codegen::startup::{initalize_llvm, start_codegen};
@@ -35,8 +34,10 @@ impl CompilerInstance
     ) -> anyhow::Result<Self>
     {
         // Read config file
+        // TODO: Convert every path to be unix compatible
+        
         let config_file =
-            fs::read_to_string(format!("{}\\config.toml", project_root_dir.display()))
+            fs::read_to_string(project_root_dir.join("config.toml"))
                 .map_err(|_| ApplicationError::ConfigNotFound(project_root_dir.clone()))?;
 
         let config =
@@ -184,7 +185,7 @@ impl CompilerInstance
                 generate_dependency_name(&name, self.is_release, &dependency.version)
             }
             else {
-                format!("{}\\{name}.ll", self.config.build_path)
+                PathBuf::from(&self.config.build_path).join(format!("{name}.ll")).display().to_string()
             };
 
             module.print_to_file(&path)?;
@@ -198,7 +199,7 @@ impl CompilerInstance
         // Generate the compiler's build cache of the project's dependencies
         for (name, info) in self.config.dependencies.iter() {
             // Fetch the last modified time of the folder so that we will know when to recompile
-            let path = format!("{}\\deps\\{name}", self.root_dir.display());
+            let path = self.root_dir.join("deps").join(name);
 
             // Fetch metadata of item
             let metadata = fs::metadata(&path)?;
@@ -250,7 +251,8 @@ impl CompilerInstance
 
         // This source path is always defining the path of the currently parsed file.
         // This is also a way of navigating between imported source files via their relative path.
-        let src_path = PathBuf::from(format!("{}\\src\\main.f", self.root_dir.display()));
+        let src_path = self.root_dir.join("src").join("main.f");
+
         let module_path = vec![name];
 
         info!("Compiling `{}`...", self.config.name);
@@ -269,7 +271,7 @@ impl CompilerInstance
 
         // Check if the folder is present inside the dependencies folder
         let dependencies = verify_dependencies_fs(
-            format!("{}\\deps", self.root_dir.display()).into(),
+            self.root_dir.join("deps").into(),
             &self.config.dependencies,
         )?;
 
@@ -289,12 +291,7 @@ impl CompilerInstance
                     // We should also check if the artifact of the dependency is also present in the output folder
                     if &last_modified == cached_last_modified
                         && cached_dependency_info == info
-                        && fs::exists(format!(
-                            "{}\\{}\\{}",
-                            self.root_dir.display(),
-                            self.config.build_path,
-                            generate_dependency_name(name, self.is_release, &info.version)
-                        ))
+                        && fs::exists(self.root_dir.join(&self.config.build_path).join(generate_dependency_name(name, self.is_release, &info.version)))
                         .unwrap_or_default()
                     {
                         // Inform the user that we are skipping the cached dependency
@@ -334,7 +331,7 @@ fn parse_src_file(
 {
     let file_contents = fs::read_to_string(&src_path).map_err(|_| {
         // Check for the edgecase being that the first file read is always for the "main.f" file
-        if src_path.ends_with("\\main.f") {
+        if src_path.ends_with("main.f") {
             ApplicationError::CodeGenError(CodeGenError::NoMain.into())
         }
         else {

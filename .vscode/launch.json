@@ -16,7 +16,7 @@
                 "${workspaceRoot}/lsp/client/out/**/*.js"
             ],
             "env": {
-                "SERVER_PATH": "${workspaceRoot}/lsp/target/debug/nrs-language-server"
+                "SERVER_PATH": "${workspaceFolder}/target/debug/lsp"
             }
             },
         {
@@ -36,53 +36,37 @@
         {
             "type": "lldb",
             "request": "launch",
-            "name": "Debug unit tests in library 'fog'",
-            "cargo": {
-                "args": [
-                    "test",
-                    "--no-run",
-                    "--lib",
-                    "--package=fog"
-                ],
-                "filter": {
-                    "name": "fog",
-                    "kind": "lib"
-                }
-            },
-            "args": [],
-            "cwd": "${workspaceFolder}"
-        },
-        {
-            "type": "lldb",
-            "request": "launch",
-            "name": "Debug executable 'fog'",
+            "name": "Debug Fog compiler",
             "cargo": {
                 "args": [
                     "build",
-                    "--bin=fog",
-                    "--package=fog"
+                    "--bin=frontend",
+                    "--package=frontend"
                 ],
                 "filter": {
-                    "name": "fog",
+                    "name": "frontend",
                     "kind": "bin"
                 }
             },
             "args": ["run"],
-            "cwd": "${workspaceFolder}\\test_project"
+            "cwd": "${workspaceFolder}/test_project",
+            "env": {
+                "RUST_BACKTRACE": "full"
+            }
         },
         {
             "type": "lldb",
             "request": "launch",
-            "name": "Debug unit tests in executable 'fog'",
+            "name": "Debug frontend unit tests",
             "cargo": {
                 "args": [
                     "test",
                     "--no-run",
-                    "--bin=fog",
-                    "--package=fog"
+                    "--bin=frontend",
+                    "--package=frontend"
                 ],
                 "filter": {
-                    "name": "fog",
+                    "name": "frontend",
                     "kind": "bin"
                 }
             },
@@ -92,32 +76,17 @@
         {
             "type": "lldb",
             "request": "launch",
-            "name": "Debug integration test 'compiler_tests'",
-            "cargo": {
-                "args": [
-                    "test",
-                    "--no-run",
-                    "--test=compiler_tests",
-                    "--package=fog"
-                ],
-                "filter": {
-                    "name": "compiler_tests",
-                    "kind": "test"
-                }
-            },
-            "args": [],
-            "cwd": "${workspaceFolder}"
-        },
-        {
-            "type": "lldb",
-            "request": "launch",
-            "name": "Debug 'fog-lsp'",
+            "name": "Debug language server",
             "cargo": {
                 "args": [
                     "build",
                     "--bin=lsp",
-                    "--package=lsp",
-                ]
+                    "--package=lsp"
+                ],
+                "filter": {
+                    "name": "lsp",
+                    "kind": "bin"
+                }
             },
             "args": [],
             "cwd": "${workspaceFolder}"

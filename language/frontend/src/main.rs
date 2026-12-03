@@ -14,9 +14,7 @@ use common::{
 use compiler::CompilerInstance;
 use linker::link;
 use std::{
-    env,
-    fs::{self},
-    path::PathBuf,
+    backtrace, env, fs::{self}, path::PathBuf,
 };
 use tracing::Level;
 
@@ -100,13 +98,7 @@ fn main() -> common::anyhow::Result<()>
 
             // Create a directory from the build path specified in the config
             fs::create_dir_all(compiler_config.build_path)?;
-
-            let build_artifact_name = format!(
-                "{}\\{}\\{}",
-                root_path.display(),
-                compiler.config.build_path,
-                compiler_config.name.clone()
-            );
+            let build_artifact_name = root_path.join(&compiler.config.build_path).join(&compiler_config.name).display().to_string();
 
             let build_path = PathBuf::from(format!("{build_artifact_name}.exe"));
             let build_manifest_path = PathBuf::from(format!("{build_artifact_name}.manifest"));

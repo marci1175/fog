@@ -1,5 +1,6 @@
 use std::{collections::HashMap, fs, path::PathBuf, time::SystemTime};
 
+use anyhow::Context;
 use serde::{Deserialize, Serialize};
 
 /// Contains all the important information about a dependency in a config file.
@@ -34,7 +35,14 @@ pub fn verify_dependencies_fs(
     for (name, info) in dependencies {
         dependency_root.push(name);
 
-        let metadata = fs::metadata(&dependency_root)?;
+        let metadata = fs::metadata(&dependency_root).with_context(|| {
+            format!(
+                "{}:{}: failed to inspect dependency directory `{}`",
+                file!(),
+                line!(),
+                dependency_root.display(),
+            )
+        })?;
 
         dependency_paths.push((
             name.as_str(),

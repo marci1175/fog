@@ -17,7 +17,7 @@ members = [
 ]
 
 [profile.dev]
-panic = "abort"
+panic = "unwind"
 
 [profile.release]
 opt-level = 3

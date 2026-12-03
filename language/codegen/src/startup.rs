@@ -76,7 +76,8 @@ pub fn initalize_llvm() -> Result<TargetMachine, anyhow::Error>
 {
     info!("Initalizing LLVM...");
 
-    Target::initialize_x86(&InitializationConfig::default());
+    // Initalize all target so that they can generate llvm ir
+    Target::initialize_all(&InitializationConfig::default());
 
     let target_triple = TargetMachine::get_default_triple();
 
