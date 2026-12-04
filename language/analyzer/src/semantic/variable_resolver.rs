@@ -77,7 +77,9 @@ impl<'a> IdentifierMap<'a>
                         .function_sigs
                         .get_item(&scope, &imported_path[imported_path.len() - 1])
                     {
-                        common::parser::ResolvedItemReference::Function(imported_fn.clone())
+                        common::parser::ResolvedItemReference::Function(
+                            imported_fn.clone()
+                        )
                     }
                     else {
                         errors.push(Spanned::new(

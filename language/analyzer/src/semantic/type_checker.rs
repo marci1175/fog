@@ -1,4 +1,9 @@
-use common::{anyhow, error::{Spanned, parser::ParserError}, parser::{FunctionSignature, StatementVariant}, ty::Type};
+use common::{
+    anyhow,
+    error::{Spanned, parser::ParserError},
+    parser::{FunctionSignature, StatementVariant},
+    ty::Type,
+};
 
 use crate::{VariableMap, semantic::type_resolver::resolve_statement_type};
 
@@ -18,30 +23,40 @@ pub fn primitive_type_check(
                 match resolve_statement_type(&inner.condition, variable_map, errors) {
                     Ok(returned_ty) => {
                         if &*returned_ty != &Type::Boolean {
-                            errors.push(inner.condition.rewrap_value(ParserError::ConditionBooleanRequired.into()));
+                            errors.push(
+                                inner
+                                    .condition
+                                    .rewrap_value(ParserError::ConditionBooleanRequired.into()),
+                            );
                         }
                     },
                     Err(err) => {
                         errors.push(stmt.rewrap_value(err));
                     },
                 }
-            }
+            },
             StatementVariant::While { condition, .. } => {
                 match resolve_statement_type(&condition, variable_map, errors) {
                     Ok(returned_ty) => {
                         if &*returned_ty != &Type::Boolean {
-                            errors.push(condition.rewrap_value(ParserError::ConditionBooleanRequired.into()));
+                            errors.push(
+                                condition
+                                    .rewrap_value(ParserError::ConditionBooleanRequired.into()),
+                            );
                         }
                     },
                     Err(err) => {
                         errors.push(stmt.rewrap_value(err));
                     },
                 }
-            }
-            StatementVariant::FunctionCall { identifier, arguments } => {
+            },
+            StatementVariant::FunctionCall {
+                identifier,
+                arguments,
+            } => {
                 // Lookup signature and check types
-            }
-            
+            },
+
             _ => (),
         }
 

@@ -1,5 +1,7 @@
 use std::{
-    backtrace, fs::{self}, path::PathBuf,
+    backtrace,
+    fs::{self},
+    path::PathBuf,
 };
 
 use codegen::startup::{initalize_llvm, start_codegen};
@@ -35,10 +37,9 @@ impl CompilerInstance
     {
         // Read config file
         // TODO: Convert every path to be unix compatible
-        
-        let config_file =
-            fs::read_to_string(project_root_dir.join("config.toml"))
-                .map_err(|_| ApplicationError::ConfigNotFound(project_root_dir.clone()))?;
+
+        let config_file = fs::read_to_string(project_root_dir.join("config.toml"))
+            .map_err(|_| ApplicationError::ConfigNotFound(project_root_dir.clone()))?;
 
         let config =
             toml::from_str::<ProjectConfig>(&config_file).map_err(ApplicationError::ConfigError)?;
@@ -58,11 +59,7 @@ impl CompilerInstance
         build_cache: Option<BuildCache>,
     ) -> anyhow::Result<(BuildManifest, Option<BuildCache>)>
     {
-        let root_path = vec![generate_dependency_name(
-            &self.config.name,
-            self.is_release,
-            &self.config.version,
-        )];
+        let root_path = vec![self.config.name.clone()];
 
         // The global context for the whole project
         // This function basically generates all of the ASTs for all of the dependencies and source files and puts them into one global context.
@@ -185,7 +182,10 @@ impl CompilerInstance
                 generate_dependency_name(&name, self.is_release, &dependency.version)
             }
             else {
-                PathBuf::from(&self.config.build_path).join(format!("{name}.ll")).display().to_string()
+                PathBuf::from(&self.config.build_path)
+                    .join(format!("{name}.ll"))
+                    .display()
+                    .to_string()
             };
 
             module.print_to_file(&path)?;
@@ -243,8 +243,7 @@ impl CompilerInstance
     fn generate_asts(&self, build_cache: Option<&BuildCache>) -> Result<GlobalContext>
     {
         let parser_settings = Settings::new(self.config.clone(), self.enabled_features.clone());
-        let name =
-            generate_dependency_name(&self.config.name, self.is_release, &self.config.version);
+        let name =self.config.name.clone();
 
         // A global GlobalContext holds all of the context files' items.
         let mut g_context = GlobalContext::new(self.config.name.clone());
@@ -270,10 +269,8 @@ impl CompilerInstance
         parsing_result?;
 
         // Check if the folder is present inside the dependencies folder
-        let dependencies = verify_dependencies_fs(
-            self.root_dir.join("deps").into(),
-            &self.config.dependencies,
-        )?;
+        let dependencies =
+            verify_dependencies_fs(self.root_dir.join("deps").into(), &self.config.dependencies)?;
 
         // Create jobs for the compiler from the dependencies
         for (name, path, last_modified, info) in dependencies {
@@ -291,7 +288,9 @@ impl CompilerInstance
                     // We should also check if the artifact of the dependency is also present in the output folder
                     if &last_modified == cached_last_modified
                         && cached_dependency_info == info
-                        && fs::exists(self.root_dir.join(&self.config.build_path).join(generate_dependency_name(name, self.is_release, &info.version)))
+                        && fs::exists(self.root_dir.join(&self.config.build_path).join(
+                            generate_dependency_name(name, self.is_release, &info.version),
+                        ))
                         .unwrap_or_default()
                     {
                         // Inform the user that we are skipping the cached dependency

@@ -66,7 +66,8 @@ pub fn parse_import_statement<S: Streamable<Spanned<Token>>>(
             },
             Token::Identifier(ident) => {
                 // Stores the elements of the import chain
-                let mut path_chain: Vec<String> = current_path_stack.to_vec();
+                let mut path_chain: Vec<String> = vec![];
+                // let mut path_chain: Vec<String> = current_path_stack.to_vec();
 
                 // Store the very first chain item
                 path_chain.push(ident.clone());

@@ -936,7 +936,10 @@ pub enum StatementVariant
 
 impl Spanned<StatementVariant>
 {
-    pub fn map_mut_child_statements<FN: FnMut(&mut Self) -> anyhow::Result<bool>>(&mut self, closure: &mut FN) -> anyhow::Result<()>
+    pub fn map_mut_child_statements<FN: FnMut(&mut Self) -> anyhow::Result<bool>>(
+        &mut self,
+        closure: &mut FN,
+    ) -> anyhow::Result<()>
     {
         // Call the closure on the current statement
         // If an error is returned we should stop iterating on the child statements and return the error.
