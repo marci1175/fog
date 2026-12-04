@@ -176,17 +176,22 @@ impl CompilerInstance
                     .map_err(|_| CodeGenError::InternalOptimisationPassFailed)?;
             }
 
-            // Write the generated llvm IR to its designated file
-            // Try checking if its a dependency of the project
-            let path = if let Some(dependency) = self.config.dependencies.get(&name) {
-                generate_dependency_name(&name, self.is_release, &dependency.version)
-            }
-            else {
-                PathBuf::from(&self.config.build_path)
-                    .join(format!("{name}.ll"))
-                    .display()
-                    .to_string()
-            };
+            let path = PathBuf::from(&self.config.build_path)
+                .join(format!(
+                    "{}.ll",
+                    generate_dependency_name(
+                        &name,
+                        self.is_release,
+                        &self
+                            .config
+                            .dependencies
+                            .get(&name)
+                            .map(|info| info.version.clone())
+                            .unwrap_or(self.config.version.clone())
+                    )
+                ))
+                .display()
+                .to_string();
 
             module.print_to_file(&path)?;
 
@@ -243,7 +248,7 @@ impl CompilerInstance
     fn generate_asts(&self, build_cache: Option<&BuildCache>) -> Result<GlobalContext>
     {
         let parser_settings = Settings::new(self.config.clone(), self.enabled_features.clone());
-        let name =self.config.name.clone();
+        let name = self.config.name.clone();
 
         // A global GlobalContext holds all of the context files' items.
         let mut g_context = GlobalContext::new(self.config.name.clone());
