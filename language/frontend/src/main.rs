@@ -14,7 +14,7 @@ use common::{
 use compiler::CompilerInstance;
 use linker::link;
 use std::{
-    backtrace, env,
+    env,
     fs::{self},
     path::PathBuf,
 };
