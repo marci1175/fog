@@ -46,10 +46,10 @@ impl<'a> IdentifierMap<'a>
         {
             match external_decl {
                 ExternalDeclerationType::Static(static_var_ty) => {
-                    ResolvedItemReference::Static(static_var_ty.clone())
+                    ResolvedItemReference::Static(*static_var_ty.clone())
                 },
                 ExternalDeclerationType::Function(sig) => {
-                    ResolvedItemReference::Function(sig.clone())
+                    ResolvedItemReference::Function(*sig.clone())
                 },
             }
         }

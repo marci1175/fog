@@ -28,6 +28,6 @@ pub enum ImportType
 #[derive(Debug, Clone)]
 pub enum ExternalDeclerationType
 {
-    Static(Type),
-    Function(FunctionSignature),
+    Static(Box<Type>),
+    Function(Box<FunctionSignature>),
 }

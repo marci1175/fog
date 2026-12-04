@@ -1,14 +1,18 @@
 use std::collections::HashMap;
 
 use common::{
-    anyhow::{self, Result, bail, ensure}, error::{Spanned, codegen::CodeGenError}, inkwell::{
+    anyhow::{self, Result, bail, ensure},
+    error::{Spanned, codegen::CodeGenError},
+    inkwell::{
         builder::Builder,
         context::Context,
         types::{ArrayType, BasicMetadataTypeEnum, BasicTypeEnum},
         values::{
             BasicMetadataValueEnum, BasicValueEnum, InstructionValue, IntValue, PointerValue,
         },
-    }, parser::{StatementVariant, UniqueId}, ty::Type,
+    },
+    parser::{StatementVariant, UniqueId},
+    ty::Type,
 };
 
 pub fn allocate_string<'a>(
@@ -165,7 +169,7 @@ impl<'ctx> VariableInstance<'ctx>
                 if self.ty != value.get_type() {
                     return Err(CodeGenError::InternalVariableStoreTypeMismatch.into());
                 }
-                
+
                 Ok(builder.build_store(pointer_value, value)?)
             },
         }

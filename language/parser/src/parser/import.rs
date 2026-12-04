@@ -221,13 +221,13 @@ pub fn parse_external_decl<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
 
             external_decls.insert(
                 name.clone(),
-                ExternalDeclerationType::Function(FunctionSignature {
+                ExternalDeclerationType::Function(Box::new(FunctionSignature {
                     name,
                     args,
                     return_type,
                     // It really doesnt matter what you set this to since the external declerations are searched separately.
                     visibility: ItemVisibility::Private,
-                }),
+                })),
             );
         }
         else if let Token::Static = tkn {
@@ -244,7 +244,7 @@ pub fn parse_external_decl<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
                 .unwrap()
                 .clone();
 
-            external_decls.insert(name, ExternalDeclerationType::Static(ty));
+            external_decls.insert(name, ExternalDeclerationType::Static(Box::new(ty)));
         }
         else {
             return Err(ParserError::InvalidFFIDecl.into());

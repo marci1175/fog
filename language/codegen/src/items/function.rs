@@ -69,7 +69,11 @@ pub fn generate_fn_body<'ctx>(
 
         variables.insert(
             name.clone(),
-            VariableInstance::new(crate::mem::allocate::VariableInner::SSA(argument), argument.get_type(), &*name),
+            VariableInstance::new(
+                crate::mem::allocate::VariableInner::SSA(argument),
+                argument.get_type(),
+                &*name,
+            ),
         );
     }
 
@@ -79,8 +83,7 @@ pub fn generate_fn_body<'ctx>(
                 variable_name,
                 variable_type,
                 variable_value,
-                variable_id,
-                is_mutable,
+                ..
             } => {
                 // Allocate the new variable in the IR
                 let variable_type = variable_type.to_basic_type_enum(&ctx)?;
@@ -88,7 +91,14 @@ pub fn generate_fn_body<'ctx>(
                 // builder.build_store(allocation, fetch_value_of_statement(&ctx, stmt.get_inner())?)?;
 
                 // Store the variable in the variable map
-                variables.insert(variable_name.clone(), VariableInstance::new(crate::mem::allocate::VariableInner::Memory(allocation), variable_type, &*variable_name));
+                variables.insert(
+                    variable_name.clone(),
+                    VariableInstance::new(
+                        crate::mem::allocate::VariableInner::Memory(allocation),
+                        variable_type,
+                        &*variable_name,
+                    ),
+                );
             },
             _ => (),
         }
