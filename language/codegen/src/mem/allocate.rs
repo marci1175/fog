@@ -1,16 +1,14 @@
 use std::collections::HashMap;
 
 use common::{
-    anyhow::{self, Result},
-    error::Spanned,
-    inkwell::{
+    anyhow::{self, Result, bail, ensure}, error::{Spanned, codegen::CodeGenError}, inkwell::{
         builder::Builder,
         context::Context,
-        types::{ArrayType, BasicMetadataTypeEnum},
-        values::{IntValue, PointerValue},
-    },
-    parser::{StatementVariant, UniqueId},
-    ty::Type,
+        types::{ArrayType, BasicMetadataTypeEnum, BasicTypeEnum},
+        values::{
+            BasicMetadataValueEnum, BasicValueEnum, InstructionValue, IntValue, PointerValue,
+        },
+    }, parser::{StatementVariant, UniqueId}, ty::Type,
 };
 
 pub fn allocate_string<'a>(
@@ -118,4 +116,58 @@ pub fn create_allocation_table<'ctx>(
     }
 
     Ok(allocation_table)
+}
+
+/// This type represents a variable in the codegen stage.
+#[derive(Debug, Clone)]
+pub struct VariableInstance<'ctx>
+{
+    /// The pointer to the allocation where this variable is allocated.
+    _inner: VariableInner<'ctx>,
+    /// The type of this variable. This is used when writing or reading from this variable.
+    ty: BasicTypeEnum<'ctx>,
+    /// The name of the variable
+    name: &'ctx str,
+}
+
+#[derive(Debug, Clone)]
+pub enum VariableInner<'ctx>
+{
+    SSA(BasicValueEnum<'ctx>),
+    Memory(PointerValue<'ctx>),
+}
+
+impl<'ctx> VariableInstance<'ctx>
+{
+    pub fn new(_inner: VariableInner<'ctx>, ty: BasicTypeEnum<'ctx>, name: &'ctx str) -> Self
+    {
+        Self { _inner, ty, name }
+    }
+
+    pub fn load(&self, builder: &'ctx Builder<'_>) -> anyhow::Result<BasicValueEnum<'ctx>>
+    {
+        Ok(match self._inner {
+            VariableInner::SSA(inner) => inner,
+            VariableInner::Memory(ptr) => builder.build_load(self.ty, ptr, self.name)?,
+        })
+    }
+
+    pub fn store(
+        &self,
+        builder: &'ctx Builder<'_>,
+        value: BasicValueEnum<'ctx>,
+    ) -> anyhow::Result<InstructionValue<'ctx>>
+    {
+        match self._inner {
+            VariableInner::SSA(_) => bail!("Cannot store a value in an SSA value!"),
+            VariableInner::Memory(pointer_value) => {
+                // Ensure we are storing a value thats compatible with the type of this variable
+                if self.ty != value.get_type() {
+                    return Err(CodeGenError::InternalVariableStoreTypeMismatch.into());
+                }
+                
+                Ok(builder.build_store(pointer_value, value)?)
+            },
+        }
+    }
 }

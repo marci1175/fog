@@ -3,7 +3,7 @@ import test::hello;
 
 public function test(a: int): void {}
 public function main(): int {
-    const int a  = 30;
+    const int a = 30;
     while (a == 30) {
         printf("Hello");
     }

@@ -9,6 +9,12 @@ use crate::{
 #[derive(Debug, Error)]
 pub enum CodeGenError
 {
+    #[error("[INTERNAL ERROR] Cannot store a value into a variable with a different type.")]
+    InternalVariableStoreTypeMismatch,
+    #[error(
+        "[INTERNAL ERROR] The generated function's argument count is mismatching from the function's signature."
+    )]
+    InternalFunctionArgumentCount,
     #[error("[INTERNAL ERROR] Function `{0}` needs to be generated when the function is called.")]
     InternalFunctionGeneratable(String),
     #[error(

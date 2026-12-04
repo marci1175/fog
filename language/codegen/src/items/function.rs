@@ -1,4 +1,4 @@
-use std::ops::Add;
+use std::{collections::HashMap, ops::Add};
 
 use common::{
     anyhow,
@@ -8,11 +8,19 @@ use common::{
         context::Context,
         module::Module,
         types::{BasicMetadataTypeEnum, BasicType, FunctionType},
+        values::{
+            BasicValueEnum::{self, IntValue},
+            FunctionValue,
+        },
     },
     parser::{FunctionDefinition, FunctionSignature, ItemVisibility, StatementVariant},
+    ty::Type,
 };
 
-use crate::intrinsics::add_compiler_hints_to_fn;
+use crate::{
+    intrinsics::add_compiler_hints_to_fn, items::value::fetch_value_of_statement,
+    mem::allocate::VariableInstance,
+};
 
 pub fn create_function_type<'ctx>(
     ctx: &'ctx Context,
@@ -38,14 +46,53 @@ pub fn create_function_type<'ctx>(
         .fn_type(&arguments, sig.args.ellipsis_present))
 }
 
-pub fn parse_function_body<'ctx>(
-    _ctx: &'ctx Context,
-    _builder: &Builder<'ctx>,
-    _function_signature: &FunctionSignature,
+/// Produces LLVM-IR when provided with the function's body. We can assume that the statements are semantically valid.
+/// We should still implement a few checks if its important for the rest of the application. (We dont need to check for errors made by the user).
+/// None of the errors are corrected since codegen errors should not be recoverable nor should they be corrected by the user.
+pub fn generate_fn_body<'ctx>(
+    ctx: &'ctx Context,
+    builder: &Builder<'ctx>,
+    signature: &FunctionSignature,
+    function: FunctionValue<'ctx>,
     body: &[Spanned<StatementVariant>],
 ) -> anyhow::Result<()>
 {
-    for _stmt in body {}
+    // Create a list of the variables available.
+    // This list is not for checking for code validness. (Thats the job of the analyzer)
+    let mut variables: HashMap<String, VariableInstance> = HashMap::new();
+
+    // Load the arguments into the variable map
+    for (idx, (name, _)) in signature.args.arguments.iter().enumerate() {
+        let argument = function
+            .get_nth_param(idx as u32)
+            .ok_or(CodeGenError::InternalFunctionArgumentCount)?;
+
+        variables.insert(
+            name.clone(),
+            VariableInstance::new(crate::mem::allocate::VariableInner::SSA(argument), argument.get_type(), &*name),
+        );
+    }
+
+    for stmt in body {
+        match stmt.get_inner() {
+            StatementVariant::NewVariable {
+                variable_name,
+                variable_type,
+                variable_value,
+                variable_id,
+                is_mutable,
+            } => {
+                // Allocate the new variable in the IR
+                let variable_type = variable_type.to_basic_type_enum(&ctx)?;
+                let allocation = builder.build_alloca(variable_type, *&variable_name)?;
+                // builder.build_store(allocation, fetch_value_of_statement(&ctx, stmt.get_inner())?)?;
+
+                // Store the variable in the variable map
+                variables.insert(variable_name.clone(), VariableInstance::new(crate::mem::allocate::VariableInner::Memory(allocation), variable_type, &*variable_name));
+            },
+            _ => (),
+        }
+    }
 
     Ok(())
 }
@@ -84,7 +131,7 @@ pub fn store_fn_in_module<'ctx>(
     builder.position_at_end(entry);
 
     // Parse the function's body
-    parse_function_body(ctx, builder, signature, &definition.body)?;
+    generate_fn_body(ctx, builder, signature, function, &definition.body)?;
 
     Ok(())
 }
