@@ -29,6 +29,10 @@ pub mod parser;
 /// Tokenizer
 pub mod tokenizer;
 
+/// Codegen helper functions.
+pub mod codegen;
+
+/// Helpers for compresing data for http connections.
 pub mod compression;
 
 pub mod dependency_manager;

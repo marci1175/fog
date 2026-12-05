@@ -9,6 +9,8 @@ use crate::{
 #[derive(Debug, Error)]
 pub enum CodeGenError
 {
+    #[error("[INTERNAL ERRROR] A variable or argument cannot be of type `void`.")]
+    InternalVoidTypeVariable,
     #[error("[INTERNAL ERROR] Cannot store a value into a variable with a different type.")]
     InternalVariableStoreTypeMismatch,
     #[error(

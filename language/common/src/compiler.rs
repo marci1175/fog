@@ -111,6 +111,9 @@ pub struct BuildManifest
     /// When linking a binary from a [`BuildManifest`], this path is where the binary is written to.
     pub build_path: PathBuf,
 
+    /// The project's name we are building
+    pub project_name: String,
+
     /// Type of binary this [`BuildManifest`] should help link.
     pub build_type: BuildType,
 }
@@ -132,13 +135,15 @@ impl BuildManifest
         args: Vec<String>,
     ) -> anyhow::Result<ExitStatus>
     {
-        Ok(Command::new(self.build_path.clone())
-            .args(args)
-            .stdout(Stdio::inherit())
-            .stderr(Stdio::inherit())
-            .stdin(Stdio::inherit())
-            .current_dir(project_root)
-            .status()?)
+        Ok(
+            Command::new(self.build_path.join(self.project_name.clone()).clone())
+                .args(args)
+                .stdout(Stdio::inherit())
+                .stderr(Stdio::inherit())
+                .stdin(Stdio::inherit())
+                .current_dir(project_root)
+                .status()?,
+        )
     }
 
     pub fn localize_paths(self, root: PathBuf) -> Self
@@ -164,6 +169,7 @@ impl BuildManifest
                 .collect::<Vec<PathBuf>>(),
             build_path: self.build_path.strip_prefix(&root).unwrap().to_path_buf(),
             build_type: self.build_type,
+            project_name: self.project_name,
         }
     }
 }

@@ -131,13 +131,14 @@ impl CompilerInstance
         }
 
         // Generate LLVM IR for the global context and return the output of the generation
-        self.generate_ir(&global_context, build_cache)
+        self.generate_ir(&global_context, build_cache, &root_path)
     }
 
     fn generate_ir(
         &self,
         global_context: &GlobalContext,
         build_cache: Option<BuildCache>,
+        root_path: &[String],
     ) -> anyhow::Result<(BuildManifest, Option<BuildCache>)>
     {
         // Fetch the current build cache or create a new empty one
@@ -155,6 +156,7 @@ impl CompilerInstance
             global_context,
             self.is_release,
             &target_machine,
+            root_path,
         )?;
 
         // Create opt passes list
@@ -235,6 +237,7 @@ impl CompilerInstance
                 else {
                     common::compiler::BuildType::Executable
                 },
+                project_name: self.config.name.clone(),
             },
             if cache_modified {
                 Some(build_cache)

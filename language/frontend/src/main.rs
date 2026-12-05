@@ -106,7 +106,7 @@ fn main() -> common::anyhow::Result<()>
                 .display()
                 .to_string();
 
-            let build_path = PathBuf::from(format!("{build_artifact_name}.exe"));
+            let build_path = PathBuf::from(build_artifact_name.to_string());
             let build_manifest_path = PathBuf::from(format!("{build_artifact_name}.manifest"));
             let cache_path = PathBuf::from(format!("{build_artifact_name}.cache"));
 

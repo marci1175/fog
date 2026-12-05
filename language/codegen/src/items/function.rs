@@ -2,13 +2,15 @@ use std::{collections::HashMap, ops::Add};
 
 use common::{
     anyhow,
+    codegen::allocate::{self, VariableInstance},
     error::{Spanned, codegen::CodeGenError},
     inkwell::{
         builder::Builder,
         context::Context,
         module::Module,
-        types::{BasicMetadataTypeEnum, BasicType, FunctionType},
+        types::{AnyType, BasicMetadataTypeEnum, BasicType, FunctionType},
         values::{
+            BasicValue,
             BasicValueEnum::{self, IntValue},
             FunctionValue,
         },
@@ -17,10 +19,7 @@ use common::{
     ty::Type,
 };
 
-use crate::{
-    intrinsics::add_compiler_hints_to_fn, items::value::fetch_value_of_statement,
-    mem::allocate::VariableInstance,
-};
+use crate::{intrinsics::add_compiler_hints_to_fn, items::value::fetch_value_of_statement};
 
 pub fn create_function_type<'ctx>(
     ctx: &'ctx Context,
@@ -37,13 +36,21 @@ pub fn create_function_type<'ctx>(
 
     // Parse the function's arguments
     for (_, (ty, _)) in sig.args.arguments.iter() {
-        arguments.push(ty.to_basic_type_enum(ctx)?.into());
+        arguments.push(
+            ty.to_basic_type_enum(ctx)?
+                .ok_or(CodeGenError::InternalVoidTypeVariable)?
+                .into(),
+        );
     }
 
     Ok(sig
         .return_type
         .to_basic_type_enum(ctx)?
-        .fn_type(&arguments, sig.args.ellipsis_present))
+        .map(|ty| ty.fn_type(&arguments, sig.args.ellipsis_present))
+        .unwrap_or(
+            ctx.void_type()
+                .fn_type(&arguments, sig.args.ellipsis_present),
+        ))
 }
 
 /// Produces LLVM-IR when provided with the function's body. We can assume that the statements are semantically valid.
@@ -70,7 +77,7 @@ pub fn generate_fn_body<'ctx>(
         variables.insert(
             name.clone(),
             VariableInstance::new(
-                crate::mem::allocate::VariableInner::SSA(argument),
+                allocate::VariableInner::SSA(argument),
                 argument.get_type(),
                 &*name,
             ),
@@ -86,19 +93,32 @@ pub fn generate_fn_body<'ctx>(
                 ..
             } => {
                 // Allocate the new variable in the IR
-                let variable_type = variable_type.to_basic_type_enum(&ctx)?;
+                let variable_type = variable_type
+                    .to_basic_type_enum(&ctx)?
+                    .ok_or(CodeGenError::InternalVoidTypeVariable)?;
                 let allocation = builder.build_alloca(variable_type, *&variable_name)?;
-                // builder.build_store(allocation, fetch_value_of_statement(&ctx, stmt.get_inner())?)?;
+                builder.build_store(
+                    allocation,
+                    fetch_value_of_statement(&ctx, builder, variable_value.get_inner())?,
+                )?;
 
                 // Store the variable in the variable map
                 variables.insert(
                     variable_name.clone(),
                     VariableInstance::new(
-                        crate::mem::allocate::VariableInner::Memory(allocation),
+                        allocate::VariableInner::Memory(allocation),
                         variable_type,
                         &*variable_name,
                     ),
                 );
+            },
+            StatementVariant::ReturnValue { value } => {
+                let ret = match &**value {
+                    Some(value) => Some(fetch_value_of_statement(ctx, builder, value.get_inner())?),
+                    None => None,
+                };
+
+                builder.build_return(ret.as_ref().map(|v| v as &dyn BasicValue))?;
             },
             _ => (),
         }
@@ -115,10 +135,16 @@ pub fn store_fn_in_module<'ctx>(
     definition: &FunctionDefinition,
     signature: &FunctionSignature,
     module: &Module<'ctx>,
+    is_main: bool,
 ) -> Result<(), anyhow::Error>
 {
     let function = module.add_function(
-        &path.join("::").add(&format!("::{name}")),
+        &if is_main {
+            String::from("main")
+        }
+        else {
+            path.join("::").add(&format!("::{name}"))
+        },
         create_function_type(ctx, signature)?,
         Some({
             match signature.visibility {

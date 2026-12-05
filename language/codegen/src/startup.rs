@@ -20,6 +20,7 @@ pub fn start_codegen<'ctx>(
     global_context: &GlobalContext,
     is_optimized: bool,
     target_machine: &TargetMachine,
+    root_path: &[String],
 ) -> Result<HashMap<String, (Module<'ctx>, DebugInformation<'ctx>)>>
 {
     info!("Generating LLVM IR...");
@@ -42,10 +43,13 @@ pub fn start_codegen<'ctx>(
             .function_signatures
             .get_item(path, name)
             .unwrap();
+        let is_main = path == root_path && name == "main";
 
         // Try to find the module
         if let Some((module, _dbg)) = modules.get(module_name) {
-            store_fn_in_module(ctx, builder, path, name, definition, signature, module)?;
+            store_fn_in_module(
+                ctx, builder, path, name, definition, signature, module, is_main,
+            )?;
         }
         // If the module was not found
         else {
@@ -60,7 +64,9 @@ pub fn start_codegen<'ctx>(
             module.set_triple(&target_machine.get_triple());
 
             // Store function in module when the module is first created
-            store_fn_in_module(ctx, builder, path, name, definition, signature, &module)?;
+            store_fn_in_module(
+                ctx, builder, path, name, definition, signature, &module, is_main,
+            )?;
 
             // Store module with function and its information
             modules.insert(module_name.clone(), (module, debug_information));

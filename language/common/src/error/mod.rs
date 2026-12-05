@@ -119,6 +119,11 @@ impl<T> Spanned<T>
         &self.inner
     }
 
+    pub fn get_inner_mut(&mut self) -> &mut T
+    {
+        &mut self.inner
+    }
+
     pub fn raise_error<E>(&self, file: PathBuf, error: E) -> SpannedError<E>
     {
         SpannedError {

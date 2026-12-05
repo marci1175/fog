@@ -289,7 +289,13 @@ fn resolve_numerical_size_in_statement(
             }
         },
         StatementVariant::ReturnValue { value } => {
-            resolve_numerical_size_in_statement(&mut *value, errors, target_type)?;
+            match &mut **value {
+                Some(value) => {
+                    resolve_numerical_size_in_statement(value, errors, target_type)?;
+                },
+                // I might want to do something on this path later.
+                None => (),
+            }
         },
         StatementVariant::Value(value) => {
             let ty = target_type.cloned().unwrap_or(value.get_type());

@@ -333,18 +333,30 @@ fn fetch_base_expression<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
 
                 // Return token indicates the end of the function on that specific path
                 Token::Return => {
-                    // Get the returned value from the tokens
-                    let returned_value = parse_expr(tkns, None)?;
+                    // Check if there is a next token, if there isnt that means we are returning from a void function
+                    if tkns.peek_next().is_some() {
+                        // Get the returned value from the tokens
+                        let returned_value = parse_expr(tkns, None)?;
 
-                    // Create a new span for this return statement
-                    let span =
-                        combine_span_info(&[*tkn.get_span(), *returned_value.get_span()], true);
+                        // Create a new span for this return statement
+                        let span =
+                            combine_span_info(&[*tkn.get_span(), *returned_value.get_span()], true);
 
-                    Spanned {
-                        inner: StatementVariant::ReturnValue {
-                            value: Box::new(returned_value),
-                        },
-                        span,
+                        Spanned {
+                            inner: StatementVariant::ReturnValue {
+                                value: Box::new(Some(returned_value)),
+                            },
+                            span,
+                        }
+                    }
+                    else {
+                        let span = combine_span_info(&[*tkn.get_span()], true);
+                        Spanned {
+                            inner: StatementVariant::ReturnValue {
+                                value: Box::new(None),
+                            },
+                            span,
+                        }
                     }
                 },
                 Token::OpenBraces => parse_array_init(tkns, &tkn)?,

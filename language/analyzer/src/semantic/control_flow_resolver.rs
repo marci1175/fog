@@ -82,7 +82,15 @@ fn fetch_returned_types(
             StatementVariant::ReturnValue { value } => {
                 // Store the returned type
                 returned_types.push(Spanned {
-                    inner: resolve_statement_type(value.get_inner(), variable_map, errors)?,
+                    inner: resolve_statement_type(
+                        &value
+                            .as_ref()
+                            .as_ref()
+                            .map(|val| val.inner.clone())
+                            .unwrap_or(StatementVariant::Value(Box::new(common::ty::Value::Void))),
+                        variable_map,
+                        errors,
+                    )?,
                     span,
                 });
 

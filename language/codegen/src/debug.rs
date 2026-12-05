@@ -1,5 +1,6 @@
 use common::{
     anyhow::{self, Result},
+    error::codegen::CodeGenError,
     get_unique_id,
     indexmap::IndexMap,
     inkwell::{
@@ -122,6 +123,7 @@ pub fn generate_debug_type_from_type_disc<'ctx>(
             let struct_type = type_disc
                 .to_basic_type_enum(ctx)
                 .unwrap()
+                .ok_or(CodeGenError::InternalVoidTypeVariable)?
                 .into_struct_type();
 
             let (size_bits, align_bits) = unsafe {

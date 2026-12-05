@@ -1,25 +1,24 @@
 use std::collections::HashMap;
 
-use common::{
-    anyhow::{self, Result, bail, ensure},
+use inkwell::values::ArrayValue;
+
+use crate::{
     error::{Spanned, codegen::CodeGenError},
-    inkwell::{
-        builder::Builder,
-        context::Context,
-        types::{ArrayType, BasicMetadataTypeEnum, BasicTypeEnum},
-        values::{
-            BasicMetadataValueEnum, BasicValueEnum, InstructionValue, IntValue, PointerValue,
-        },
-    },
     parser::{StatementVariant, UniqueId},
-    ty::Type,
+    ty::{Type, Value},
+};
+use anyhow::{self, Result, bail, ensure};
+use inkwell::{
+    builder::Builder,
+    context::Context,
+    types::{ArrayType, BasicMetadataTypeEnum, BasicTypeEnum},
+    values::{BasicMetadataValueEnum, BasicValueEnum, InstructionValue, IntValue, PointerValue},
 };
 
 pub fn allocate_string<'a>(
-    builder: &'a Builder<'_>,
-    i8_type: common::inkwell::types::IntType<'a>,
-    string_buffer: String,
-) -> Result<(PointerValue<'a>, ArrayType<'a>)>
+    i8_type: inkwell::types::IntType<'a>,
+    string_buffer: &str,
+) -> ArrayValue<'a>
 {
     // Create a buffer from the String
     let mut string_bytes = string_buffer.as_bytes().to_vec();
@@ -32,11 +31,6 @@ pub fn allocate_string<'a>(
             string_bytes.push(0);
         }
     }
-    // Create a Sized array type with every element being an i8
-    let sized_array_ty = i8_type.array_type(string_bytes.len() as u32);
-
-    // Allocate the Array based on its type
-    let buffer_ptr = builder.build_alloca(sized_array_ty, "string_buffer")?;
 
     // Create a String array from the byte values of the string and the array
     let str_array = i8_type.const_array(
@@ -47,11 +41,8 @@ pub fn allocate_string<'a>(
             .as_slice(),
     );
 
-    // Store the array in the buffer ptr
-    builder.build_store(buffer_ptr, str_array)?;
-
-    // Return the buffer's ptr
-    Ok((buffer_ptr, sized_array_ty))
+    // Return const array
+    str_array
 }
 
 /// Creates a new variable from a `TypeDiscriminant`.
@@ -61,27 +52,19 @@ pub fn create_new_variable<'a, 'b>(
     builder: &'a Builder<'_>,
     var_name: &str,
     var_type: &Type,
-    var_id: Option<UniqueId>,
-    allocation_table: &HashMap<UniqueId, PointerValue<'a>>,
-) -> Result<(PointerValue<'a>, BasicMetadataTypeEnum<'a>)>
+) -> Result<(PointerValue<'a>, BasicTypeEnum<'a>)>
 {
     // Turn a `TypeDiscriminant` into an LLVM type
-    let var_type = var_type.to_basic_type_enum(ctx)?;
+    let var_type = var_type
+        .to_basic_type_enum(ctx)?
+        .ok_or(CodeGenError::InternalVoidTypeVariable)?;
 
-    // Check if we have already pre-allocated the variable
-    // If yes, we should return the pointer to the pre-allocated variable
-    if let Some(var_id) = var_id
-        && let Some(ptr) = allocation_table.get(&var_id)
-    {
-        return Ok((*ptr, var_type.into()));
-    }
-    // If no, just allocate a new one
     // This assumes that we are not in a loop.
     // Allocate an instance of the converted type
     let v_ptr = builder.build_alloca(var_type, var_name)?;
 
     // Return the pointer of the allocation and the type
-    Ok((v_ptr, var_type.into()))
+    Ok((v_ptr, var_type))
 }
 
 pub fn create_allocation_table<'ctx>(
@@ -110,7 +93,9 @@ pub fn create_allocation_table<'ctx>(
             // Allocate the variable here
             // We can ignore the initial value of the variable since NewVariables will be interpreted as setvalue for the variables preallocated.
             let variable_pointer = builder.build_alloca(
-                variable_type.to_basic_type_enum(ctx)?,
+                variable_type
+                    .to_basic_type_enum(ctx)?
+                    .ok_or(CodeGenError::InternalVoidTypeVariable)?,
                 &format!("alloca_table_{variable_name}"),
             )?;
 
@@ -134,10 +119,15 @@ pub struct VariableInstance<'ctx>
     name: &'ctx str,
 }
 
+/// The types of a variabe that can exist in the context of a function body.
 #[derive(Debug, Clone)]
 pub enum VariableInner<'ctx>
 {
+    /// Static Single Assignment variables. These are found in the argument list of a function. These are not mutable by themselves.
+    /// (Only a pointer can be mutable but not the pointer value itself only its pointee)
     SSA(BasicValueEnum<'ctx>),
+
+    /// Varibles that exist allocated in the memory, these are mutable by value.
     Memory(PointerValue<'ctx>),
 }
 
@@ -148,6 +138,7 @@ impl<'ctx> VariableInstance<'ctx>
         Self { _inner, ty, name }
     }
 
+    /// Fetches the value of the variable.
     pub fn load(&self, builder: &'ctx Builder<'_>) -> anyhow::Result<BasicValueEnum<'ctx>>
     {
         Ok(match self._inner {
@@ -156,6 +147,8 @@ impl<'ctx> VariableInstance<'ctx>
         })
     }
 
+    /// Store a value in the variable. This function throws an error if the variable we are trying to store a value in is an SSA,
+    /// if the type of the value mismtaches the variables type.
     pub fn store(
         &self,
         builder: &'ctx Builder<'_>,

@@ -6,6 +6,7 @@ use std::{
 
 use crate::{
     DEFAULT_COMPILER_ADDRESS_SPACE_SIZE,
+    codegen::allocate::allocate_string,
     error::{Spanned, codegen::CodeGenError, parser::ParserError},
     parser::{CustomItem, FunctionSignature, StatementVariant, StructAttributes},
 };
@@ -13,6 +14,7 @@ use indexmap::{IndexMap, IndexSet};
 use inkwell::{
     context::Context,
     types::{BasicType, BasicTypeEnum},
+    values::{BasicValue, BasicValueEnum},
 };
 use num::Float;
 use strum::{EnumDiscriminants, EnumTryAs};
@@ -187,6 +189,80 @@ impl<T: PartialEq + Debug> Eq for NotNan<T> {}
 
 impl Value
 {
+    pub fn into_inkwell_value<'ctx>(
+        &self,
+        ctx: &'ctx Context,
+    ) -> anyhow::Result<BasicValueEnum<'ctx>>
+    {
+        Ok(match self {
+            Value::I64(value) => {
+                BasicValueEnum::IntValue(ctx.i64_type().const_int(*value as u64, true))
+            },
+            Value::F64(value) => BasicValueEnum::FloatValue(ctx.f64_type().const_float(value.0)),
+            Value::U64(value) => {
+                BasicValueEnum::IntValue(ctx.i64_type().const_int(*value as u64, false))
+            },
+            Value::I32(value) => {
+                BasicValueEnum::IntValue(ctx.i32_type().const_int(*value as u64, true))
+            },
+            Value::F32(value) => {
+                BasicValueEnum::FloatValue(ctx.f32_type().const_float(value.0 as f64))
+            },
+            Value::U32(value) => {
+                BasicValueEnum::IntValue(ctx.i32_type().const_int(*value as u64, false))
+            },
+            Value::I16(value) => {
+                BasicValueEnum::IntValue(ctx.i16_type().const_int(*value as u64, true))
+            },
+            Value::F16(value) => {
+                BasicValueEnum::FloatValue(ctx.f16_type().const_float(value.0 as f64))
+            },
+            Value::U16(value) => {
+                BasicValueEnum::IntValue(ctx.i16_type().const_int(*value as u64, false))
+            },
+            Value::U8(value) => {
+                BasicValueEnum::IntValue(ctx.i8_type().const_int(*value as u64, false))
+            },
+            Value::String(value) => {
+                BasicValueEnum::ArrayValue(allocate_string(ctx.i8_type(), &*value))
+            },
+            Value::Boolean(value) => {
+                BasicValueEnum::IntValue(ctx.bool_type().const_int(*value as u64, false))
+            },
+            Value::Void => {
+                BasicValueEnum::PointerValue(
+                    ctx.ptr_type(DEFAULT_COMPILER_ADDRESS_SPACE_SIZE.into())
+                        .const_zero(),
+                )
+            },
+            Value::Struct {
+                name,
+                fields,
+                values,
+                attributes,
+            } => {
+                todo!()
+            },
+            Value::Array { ty, len } => {
+                todo!()
+            },
+            Value::Enum { name, ty, variants } => {
+                variants.get(name);
+                todo!()
+            },
+            Value::Pointer { address, ty } => {
+                let builder = ctx.create_builder();
+                let ptr = builder.build_int_to_ptr(
+                    ctx.i64_type().const_int(*address as u64, false),
+                    ctx.ptr_type(DEFAULT_COMPILER_ADDRESS_SPACE_SIZE.into()),
+                    "raw_ptr",
+                )?;
+
+                BasicValueEnum::PointerValue(ptr)
+            },
+        })
+    }
+
     pub fn get_type(&self) -> Type
     {
         match self {
@@ -482,9 +558,12 @@ impl Type
         }
     }
 
-    pub fn to_basic_type_enum<'a>(&self, ctx: &'a Context) -> anyhow::Result<BasicTypeEnum<'a>>
+    pub fn to_basic_type_enum<'a>(
+        &self,
+        ctx: &'a Context,
+    ) -> anyhow::Result<Option<BasicTypeEnum<'a>>>
     {
-        Ok(match self {
+        Ok(Some(match self {
             Type::I64 => ctx.i64_type().as_basic_type_enum(),
             Type::F64 => ctx.f64_type().as_basic_type_enum(),
             Type::U64 => ctx.i64_type().as_basic_type_enum(),
@@ -502,7 +581,7 @@ impl Type
             },
             Type::Boolean => ctx.bool_type().as_basic_type_enum(),
             // Void types are represented as an empty struct as a placeholder, so that they can be represented in a basictypeenum
-            Type::Void => ctx.struct_type(&[], false).as_basic_type_enum(),
+            Type::Void => return Ok(None),
             Type::Enum { ty, .. } => ty_to_llvm_ty(ctx, ty)?,
             Type::Struct { fields, .. } => {
                 let mut field_types = Vec::new();
@@ -536,7 +615,7 @@ impl Type
             Type::Placeholder => {
                 return Err(CodeGenError::InternalTypeNonRepresentable(self.clone()).into());
             },
-        })
+        }))
     }
 
     /// Returns the inner type of an enum, if it is an enum.

@@ -884,7 +884,7 @@ pub enum StatementVariant
 
     ReturnValue
     {
-        value: Box<Spanned<StatementVariant>>,
+        value: Box<Option<Spanned<StatementVariant>>>,
     },
 
     Comparison
@@ -999,7 +999,9 @@ impl Spanned<StatementVariant>
                 value.map_mut_child_statements(closure)?;
             },
             StatementVariant::ReturnValue { value } => {
-                value.map_mut_child_statements(closure)?;
+                if let Some(val) = &mut **value {
+                    val.map_mut_child_statements(closure)?;
+                }
             },
             StatementVariant::Comparison { lhs, ord: _, rhs } => {
                 lhs.map_mut_child_statements(closure)?;

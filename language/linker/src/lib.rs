@@ -72,7 +72,13 @@ pub fn link(build_manifest: &BuildManifest) -> Result<Output, LinkerError>
     );
 
     args.push("-o".to_string());
-    args.push(build_manifest.build_path.display().to_string());
+    args.push(
+        build_manifest
+            .build_path
+            .join(build_manifest.project_name.clone())
+            .display()
+            .to_string(),
+    );
 
     info!("Linking...");
 
