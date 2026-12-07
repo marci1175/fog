@@ -3,7 +3,10 @@
 pub const DEFAULT_COMPILER_ADDRESS_SPACE_SIZE: u16 = 0;
 
 /// LLVM-IR generation code with inkwell
-// pub mod codegen;
+pub mod codegen;
+
+/// Helper functions and types for the analyzer module.
+pub mod analyzer;
 
 /// Type definitions related to helper types and types inside the language
 pub mod ty;
@@ -28,9 +31,6 @@ pub mod parser;
 
 /// Tokenizer
 pub mod tokenizer;
-
-/// Codegen helper functions.
-pub mod codegen;
 
 /// Helpers for compresing data for http connections.
 pub mod compression;

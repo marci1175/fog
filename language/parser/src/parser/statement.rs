@@ -11,7 +11,7 @@ use common::{
     anyhow,
     error::{Spanned, parser::ParserError, syntax::SyntaxError},
     parser::{
-        FunctionArgumentIdentifier, LogicalOperator, MathematicalSymbol,
+        FunctionArgumentIdentifier, FunctionCall, LogicalOperator, MathematicalSymbol,
         Order::{self, Bigger, Smaller},
         StatementVariant, Streamable, child_iterator_until, find_closing_braces,
         find_closing_paren,
@@ -477,10 +477,10 @@ fn parse_function_call<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
         tkns.consume();
 
         Spanned {
-            inner: StatementVariant::FunctionCall {
+            inner: StatementVariant::FunctionCall(FunctionCall {
                 identifier: Box::new(stmt),
                 arguments: OrdMap::new(),
-            },
+            }),
             span: combine_span_info(&[*tkn.get_span(), span], true),
         }
     }
@@ -574,10 +574,10 @@ fn parse_function_call<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
             .get_span();
 
         Spanned {
-            inner: StatementVariant::FunctionCall {
+            inner: StatementVariant::FunctionCall(FunctionCall {
                 identifier: Box::new(stmt),
                 arguments,
-            },
+            }),
             span: combine_span_info(&[*tkn.get_span(), closing_paren_span], true),
         }
     };

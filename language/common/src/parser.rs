@@ -3,12 +3,13 @@ use std::{cell::RefCell, collections::HashMap, path::PathBuf, rc::Rc, sync::atom
 use anyhow::Result;
 use bimap::BiMap;
 use indexmap::IndexMap;
-use inkwell::{FloatPredicate, IntPredicate};
+use inkwell::{FloatPredicate, IntPredicate, attributes::Attribute};
 use strum::{EnumDiscriminants, EnumTryAs};
 use strum_macros::Display;
 
 use crate::{
-    error::{SpanInfo, Spanned, parser::ParserError, syntax::SyntaxError},
+    analyzer::{ResolvedItemReference, VariableMap},
+    error::{SpanInfo, Spanned, codegen::CodeGenError, parser::ParserError, syntax::SyntaxError},
     imports::{ExternalDeclerationType, ImportType},
     tokenizer::{Token, TokenDiscriminants},
     ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
@@ -801,6 +802,17 @@ impl<'a, SCOPE: Eq + Hash, NAME: Eq + Hash, ITEM> Iterator
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FunctionCall
+{
+    pub identifier: Box<Spanned<StatementVariant>>,
+    pub arguments: OrdMap<
+        // A function's arguments can be identified by its position in the function call, or if the argument is named
+        FunctionArgumentIdentifier<String, usize>,
+        Box<Spanned<StatementVariant>>,
+    >,
+}
+
 #[derive(Debug, Clone, Display, strum_macros::EnumTryAs, PartialEq, Eq, Hash)]
 pub enum StatementVariant
 {
@@ -855,17 +867,7 @@ pub enum StatementVariant
 
     NegateValue(Box<Spanned<StatementVariant>>),
 
-    FunctionCall
-    {
-        // This will get resolved later
-        identifier: Box<Spanned<StatementVariant>>,
-
-        arguments: OrdMap<
-            // A function's arguments can be identified by its position in the function call, or if the argument is named
-            FunctionArgumentIdentifier<String, usize>,
-            Box<Spanned<StatementVariant>>,
-        >,
-    },
+    FunctionCall(FunctionCall),
 
     /// The first ParsedToken is the parsedtoken referencing some kind of variable reference (Does not need to be a `VariableReference`), basicly anything.
     /// The second is the value we are setting this variable.
@@ -976,10 +978,10 @@ impl Spanned<StatementVariant>
             StatementVariant::NegateValue(spanned) => {
                 spanned.map_mut_child_statements(closure)?;
             },
-            StatementVariant::FunctionCall {
+            StatementVariant::FunctionCall(FunctionCall {
                 identifier,
                 arguments,
-            } => {
+            }) => {
                 identifier.map_mut_child_statements(closure)?;
 
                 for (_arg_ident, argument) in arguments.iter_mut() {
@@ -1068,19 +1070,6 @@ impl Spanned<StatementVariant>
 
         Ok(())
     }
-}
-
-/// Items which have already been resolved and can be trusted that a valid instance of the referenced item exsists.
-#[derive(Debug, Clone, Display, Eq, strum_macros::EnumTryAs, PartialEq, Hash)]
-pub enum ResolvedItemReference
-{
-    Variable,
-    Type(CustomItem),
-    Function(FunctionSignature),
-    Static(Type),
-
-    /// This item is only a placeholder and its only purpose is that the analyzer can continue after encountering an error and using this to fill in the missing value.
-    Placeholder,
 }
 
 #[derive(Display, Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -1422,51 +1411,6 @@ pub fn find_next_comma(slice: &[Token]) -> Result<usize>
     Err(ParserError::SyntaxError(SyntaxError::CommaNotFound).into())
 }
 
-pub fn parse_compiler_instruction(
-    instr_buf: &mut OrdSet<CompilerInstruction>,
-    tokens: &mut Stream<Spanned<Token>>,
-) -> anyhow::Result<()>
-{
-    if let Some(tkn) = tokens.consume() {
-        match tkn.get_inner() {
-            Token::CompilerInstruction(instr) => {
-                // If this is a feature that means the next token should be a string referencing the feature name.
-                if instr == &CompilerInstructionDiscriminants::Feature {
-                    // Its safe to unwrap since we are already checking inside the try consume
-                    let feature_name = tokens
-                        .try_consume_match(
-                            ParserError::InvalidFunctionFeature,
-                            &TokenDiscriminants::Literal,
-                        )?
-                        .try_as_literal_ref()
-                        .and_then(|val| val.try_as_string_ref())
-                        .ok_or(ParserError::InvalidFunctionFeature)?;
-
-                    instr_buf.insert(CompilerInstruction::Feature(feature_name.clone()));
-                }
-                // If its not a feature we can just store the instruction as is.
-                else {
-                    instr_buf.insert((*instr).into());
-                }
-            },
-            _ => {
-                return Err(ParserError::SyntaxError(
-                    SyntaxError::CompilerInstructionRequiredAfterSymbol,
-                )
-                .into());
-            },
-        }
-    }
-    else {
-        return Err(
-            ParserError::SyntaxError(SyntaxError::CompilerInstructionRequiredAfterSymbol).into(),
-        );
-    }
-
-    Ok(())
-}
-
-/// A recode of the type
 #[derive(Default, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct StructAttributes
 {
@@ -1776,6 +1720,35 @@ pub enum CompilerInstruction
     Feature(String),
 }
 
+impl CompilerInstruction
+{
+    pub fn into_llvm_attribute(
+        &self,
+        context: &inkwell::context::Context,
+    ) -> anyhow::Result<Attribute>
+    {
+        Ok(match self {
+            CompilerInstruction::Cold => {
+                context.create_enum_attribute(Attribute::get_named_enum_kind_id("cold"), 0)
+            },
+            CompilerInstruction::NoFree => {
+                context.create_enum_attribute(Attribute::get_named_enum_kind_id("nofree"), 0)
+            },
+            CompilerInstruction::Inline => {
+                context.create_enum_attribute(Attribute::get_named_enum_kind_id("inline"), 0)
+            },
+            CompilerInstruction::NoUnWind => {
+                context.create_enum_attribute(Attribute::get_named_enum_kind_id("nounwind"), 0)
+            },
+            CompilerInstruction::Feature(_) => {
+                return Err(
+                    CodeGenError::InternalFunctionCompilerHintParsingError(self.clone()).into(),
+                );
+            },
+        })
+    }
+}
+
 impl From<CompilerInstructionDiscriminants> for CompilerInstruction
 {
     fn from(val: CompilerInstructionDiscriminants) -> Self
@@ -1987,4 +1960,34 @@ impl StructFieldReference
             field_stack: Vec::with_capacity(1),
         }
     }
+}
+
+///
+/// This function aims to resolve function that should be called from a [`StatementVariant`].
+///
+///
+/// There needs to be some sort of reordering of the function calls made in the IR representation, due to functions such as `foo.bar.baz(...).bay(...)`.
+/// In this case since function `baz` has the signature of `baz(this)`, with the representation of such: `bay(baz(foo.bar, ...), ...)`.
+///
+/// If an implemented function does not have `this` as its argument the ir representation could look like this:
+/// ```fog
+/// foo.bar.baz(a, b) => <type of the bar field>::baz(a, b)
+/// ```
+///
+/// Inorder to fetch the functions called we need the list of variables available since a variable can be a struct which has a function implemented.
+///
+/// This function outputs a newly reconstructed, reordered version of the original function call.
+///
+pub fn resolve_function(
+    variables: &VariableMap,
+    function_call: FunctionCall,
+) -> anyhow::Result<StatementVariant>
+{
+    todo!()
+}
+
+/// This function resolves the topmost function in the identifier stack. This function resolves `foo.baz().bar()` to be `bar()`.
+/// This function is mostly used for type checking.
+pub fn fetch_function() -> () {
+
 }

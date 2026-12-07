@@ -5,7 +5,7 @@ use common::{
         context::Context,
         values::{BasicValue, BasicValueEnum},
     },
-    parser::StatementVariant,
+    parser::{FunctionCall, StatementVariant},
 };
 
 /// This function allocated a new value and stores the value in the allocation.
@@ -41,10 +41,10 @@ pub fn fetch_value_of_statement<'ctx>(
         StatementVariant::TypeCast(spanned, _) => todo!(),
         StatementVariant::MathematicalExpression { lhs, symbol, rhs } => todo!(),
         StatementVariant::NegateValue(spanned) => todo!(),
-        StatementVariant::FunctionCall {
+        StatementVariant::FunctionCall(FunctionCall {
             identifier,
             arguments,
-        } => todo!(),
+        }) => todo!(),
         StatementVariant::SetValue { receiver, value } => todo!(),
         StatementVariant::ModifyValueArithmetic {
             receiver,

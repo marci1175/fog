@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use common::{
+    analyzer::IdentifierMap,
     anyhow,
     error::{Spanned, analyzer::AnalyzerError},
     imports::{ExternalDeclerationType, ImportType},
@@ -10,16 +11,9 @@ use common::{
 };
 
 use crate::semantic::{
-    control_flow_resolver::verify_control_flow,
-    type_resolver::resolve_numerical_size_in_fn_body,
-    variable_resolver::{IdentifierMap, resolve_identifiers},
+    control_flow_resolver::verify_control_flow, type_resolver::resolve_numerical_size_in_fn_body,
+    variable_resolver::resolve_identifiers,
 };
-
-pub type TypeMap = PathMap<Vec<String>, String, CustomItem>;
-pub type FnSigMap = PathMap<Vec<String>, String, FunctionSignature>;
-pub type ExternalDeclMap = PathMap<Vec<String>, String, ExternalDeclerationType>;
-pub type ImportMap = HashMap<String, ImportType>;
-pub type VariableMap = HashMap<String, Box<Type>>;
 
 /// Semantic analysis, for example checks if the code is actually valid structurally, not just syntactically.
 pub mod semantic;

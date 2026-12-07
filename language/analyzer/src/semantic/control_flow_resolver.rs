@@ -1,11 +1,12 @@
 use common::{
+    analyzer::VariableMap,
     anyhow,
     error::{Spanned, analyzer::AnalyzerError},
     parser::StatementVariant,
     ty::Type,
 };
 
-use crate::{VariableMap, semantic::type_resolver::resolve_statement_type};
+use crate::semantic::type_resolver::resolve_statement_type;
 
 /// This function only parses and verifies the control flow of the function body until an unconditional return statement.
 pub fn verify_control_flow(

@@ -1,24 +1,45 @@
 use common::{
+    analyzer::{ResolvedItemReference, VariableMap},
     anyhow,
     error::{Spanned, analyzer::AnalyzerError},
     parser::{
-        CustomItem, FunctionArgumentIdentifier, FunctionSignature, ResolvedItemReference,
-        StatementVariant,
+        CustomItem, FunctionArgumentIdentifier, FunctionCall, FunctionSignature, StatementVariant,
     },
     ty::{NotNan, Type, Value},
 };
 
-use crate::{VariableMap, semantic::control_flow_resolver::verify_control_flow};
+use crate::semantic::control_flow_resolver::verify_control_flow;
 
 #[macro_export]
 macro_rules! create_conversion_chain {
-    {$destination_ty_var:ident, $modifyable_value:ident, $raw_value:ident, $original_value_ty:ty, $(($destination_ty:ident, $destination_value_ty:ty),)*} => {
+    {
+        // The destination type we are trying to convert the current value to
+        $destination_ty_var:ident,
+        // The actual referece to the value we are trying to modify.
+        $modifyable_value:ident,
+        // A copy of the value's inner value we are modifying
+        $raw_value:ident,
+        // The original value's type
+        $original_value_ty:ty,
+        // The conversion types we can handle via this macro, this basically sets what kind of conversions do we allow.
+        $((
+            // The type destination in the rust language
+            $destination_ty:ident,
+            // The type destination in a type represented by the actual source code.
+            $destination_value_ty:ty
+        ),)*
+    } => {
         $(
+            // If the destination type we want to convert to matches a type insid the allowed conversions
             if $destination_ty_var == Type::$destination_ty {
+                // Try creating a new value of the destination type from the raw value of the value we are trying to convert
                 match <$destination_value_ty>::try_from($raw_value) {
+                    // If the conversion was successful, modify the value through the mutable reference and exit
                     Ok(converted_val) => {
+                        // Modify through the mutable reference
                         *$modifyable_value = Value::$destination_ty(converted_val);
                     }
+                    // If the conversion was not possible, return an error
                     Err(_) => {
                         return Err(AnalyzerError::UnsupportedValueByType(Box::new($modifyable_value.clone()), Box::new($destination_ty_var)).into());
                     }
@@ -205,7 +226,8 @@ fn resize(dest_ty: Type, value: &mut Value) -> anyhow::Result<()>
     Ok(())
 }
 
-/// Inkább itt ilyen "rule"okat kellene felallitani amely minden statementre igaz
+/// Resolves and modifies the numerical sizes of the value present in the statement passed in.
+/// This is the main function that actually modifies the statements inner values.
 fn resolve_numerical_size_in_statement(
     stmt: &mut Spanned<StatementVariant>,
     errors: &mut Vec<Spanned<anyhow::Error>>,
@@ -216,10 +238,10 @@ fn resolve_numerical_size_in_statement(
     // When creating a new variable
     match &mut stmt.inner {
         // Parse the arguments of a function call
-        StatementVariant::FunctionCall {
+        StatementVariant::FunctionCall(FunctionCall {
             identifier,
             arguments: call_args,
-        } => {
+        }) => {
             if let StatementVariant::InternalCheckedReference {
                 identifier: _,
                 referenced_item,
@@ -297,7 +319,15 @@ fn resolve_numerical_size_in_statement(
                 None => (),
             }
         },
+        StatementVariant::NewVariable {
+            variable_type,
+            variable_value,
+            ..
+        } => {
+            resolve_numerical_size_in_statement(variable_value, errors, Some(&**variable_type))?;
+        },
         StatementVariant::Value(value) => {
+            // Try converting to the destination type or to a default.
             let ty = target_type.cloned().unwrap_or(value.get_type());
 
             // If the given type is not a value we can return since we cannot convert it to any other type at this stage
@@ -437,7 +467,7 @@ pub fn resolve_statement_type(
             *resolve_statement_type(lhs, variable_map, errors)?
         },
         StatementVariant::NegateValue(stmt) => *resolve_statement_type(stmt, variable_map, errors)?,
-        StatementVariant::FunctionCall { .. } => {
+        StatementVariant::FunctionCall(_) => {
             // Resolve function signature, by resolving its name and return type
             // To resolve the function we are gonna need the traits and everything parsed by this point so this is gonna be implemented later
             todo!()

@@ -14,5 +14,5 @@ public function main(): int {
     hello();
     test(24);
 
-    return 0;
+    return 2343;
 }

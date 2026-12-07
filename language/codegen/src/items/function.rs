@@ -9,14 +9,11 @@ use common::{
         context::Context,
         module::Module,
         types::{AnyType, BasicMetadataTypeEnum, BasicType, FunctionType},
-        values::{
-            BasicValue,
-            BasicValueEnum::{self, IntValue},
-            FunctionValue,
-        },
+        values::{BasicValue, FunctionValue},
     },
-    parser::{FunctionDefinition, FunctionSignature, ItemVisibility, StatementVariant},
-    ty::Type,
+    parser::{
+        FunctionCall, FunctionDefinition, FunctionSignature, ItemVisibility, StatementVariant,
+    },
 };
 
 use crate::{intrinsics::add_compiler_hints_to_fn, items::value::fetch_value_of_statement};
@@ -120,6 +117,10 @@ pub fn generate_fn_body<'ctx>(
 
                 builder.build_return(ret.as_ref().map(|v| v as &dyn BasicValue))?;
             },
+            StatementVariant::FunctionCall(FunctionCall {
+                identifier,
+                arguments,
+            }) => {},
             _ => (),
         }
     }

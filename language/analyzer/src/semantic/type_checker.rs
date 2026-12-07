@@ -1,11 +1,12 @@
 use common::{
+    analyzer::VariableMap,
     anyhow,
     error::{Spanned, parser::ParserError},
-    parser::{FunctionSignature, StatementVariant},
+    parser::{FunctionCall, FunctionSignature, StatementVariant},
     ty::Type,
 };
 
-use crate::{VariableMap, semantic::type_resolver::resolve_statement_type};
+use crate::semantic::type_resolver::resolve_statement_type;
 
 /// Performs a primitive type check in the statement.
 pub fn primitive_type_check(
@@ -50,10 +51,10 @@ pub fn primitive_type_check(
                     },
                 }
             },
-            StatementVariant::FunctionCall {
+            StatementVariant::FunctionCall(FunctionCall {
                 identifier,
                 arguments,
-            } => {
+            }) => {
                 // Lookup signature and check types
             },
 
