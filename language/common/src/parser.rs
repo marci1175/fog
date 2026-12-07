@@ -1988,6 +1988,4 @@ pub fn resolve_function(
 
 /// This function resolves the topmost function in the identifier stack. This function resolves `foo.baz().bar()` to be `bar()`.
 /// This function is mostly used for type checking.
-pub fn fetch_function() -> () {
-
-}
+pub fn fetch_function() -> () {}
