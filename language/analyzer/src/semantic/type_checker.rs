@@ -2,7 +2,7 @@ use common::{
     analyzer::VariableMap,
     anyhow,
     error::{Spanned, parser::ParserError},
-    parser::{FunctionCall, FunctionSignature, StatementVariant},
+    parser::{FunctionCall, StatementVariant},
     ty::Type,
 };
 

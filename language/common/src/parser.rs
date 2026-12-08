@@ -8,11 +8,7 @@ use strum::{EnumDiscriminants, EnumTryAs};
 use strum_macros::Display;
 
 use crate::{
-    analyzer::{ResolvedItemReference, VariableMap},
-    error::{SpanInfo, Spanned, codegen::CodeGenError, parser::ParserError, syntax::SyntaxError},
-    imports::{ExternalDeclerationType, ImportType},
-    tokenizer::{Token, TokenDiscriminants},
-    ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
+    analyzer::{IdentifierMap, ResolvedItemReference, VariableMap}, error::{SpanInfo, Spanned, codegen::CodeGenError, parser::ParserError, syntax::SyntaxError}, imports::{ExternalDeclerationType, ImportType}, tokenizer::{Token, TokenDiscriminants}, ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
 };
 use std::hash::Hash;
 
@@ -1979,8 +1975,8 @@ impl StructFieldReference
 /// This function outputs a newly reconstructed, reordered version of the original function call.
 ///
 pub fn resolve_function(
-    variables: &VariableMap,
-    function_call: FunctionCall,
+    ident_map: &IdentifierMap,
+    function_call: &FunctionCall,
 ) -> anyhow::Result<StatementVariant>
 {
     todo!()
@@ -1988,4 +1984,19 @@ pub fn resolve_function(
 
 /// This function resolves the topmost function in the identifier stack. This function resolves `foo.baz().bar()` to be `bar()`.
 /// This function is mostly used for type checking.
-pub fn fetch_function() -> () {}
+pub fn fetch_function(
+    ident_map: &IdentifierMap,
+    current_identifier: Box<Spanned<StatementVariant>>,
+) -> (Vec<String>, FunctionSignature) {
+    /*
+        There are only a limited count of ways to call a function.
+        foo()
+        foo.bar()
+        (foo.bar().baz()).bar()
+        Function signatures as a variable type are not supported currently.
+    */
+
+    
+
+    todo!()
+}

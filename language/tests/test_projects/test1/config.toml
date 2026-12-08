@@ -1,0 +1,12 @@
+name = "test_project"
+is_library = false
+version = "0.0.1"
+build_path = "out"
+additional_linking_material = []
+
+# remote_compiler_workers = [
+#     { name = "Remote", address = "[::1]:3030" },
+# ]
+
+[dependencies]
+test = { version = "0.0.1", features = [] }

@@ -22,7 +22,7 @@ use crate::parser::{
 
 /// The function parses the entire function, but does not validate the function's body.
 /// Syntax of a function:
-/// ```
+/// ```txt
 /// <vis> "function" <name> ["|" {<generic>: <trait> [{+ <trait>]}} "|"] "(" [{<arg>: <type>}] ")" ":" <return type> "{" [{<expr>}] "}"
 /// ```
 pub fn parse_function(

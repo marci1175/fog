@@ -1,0 +1,9 @@
+[package]
+name = "tests"
+version = "0.1.0"
+edition = "2024"
+description = "Testing suite for the compiler."
+
+[dependencies]
+anyhow = "1.0.105"
+frontend = { path = "../frontend" }

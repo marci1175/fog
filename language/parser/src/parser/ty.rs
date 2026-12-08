@@ -22,7 +22,7 @@ pub fn parse_enum(
 
 /// The function parses the entire struct, but does not validate the fields of the struct.
 /// Syntax of a function:
-/// ```
+/// ```txt
 /// <vis> "struct" <name> ["|" {<generic>: {<trait> [+ <trait>]} [","]} "|"] "{" [{<field>: <type>,}] "}"
 /// ```
 pub fn parse_struct(
