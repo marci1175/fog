@@ -132,9 +132,16 @@ pub fn lookup_import<'a>(imports: Option<&'a ImportMap>, ident: &'a str) -> Opti
 #[derive(Debug, Clone, Display, Eq, strum_macros::EnumTryAs, PartialEq, Hash)]
 pub enum ResolvedItemReference
 {
+    /// Most basic form of a variable, this is a verified variable that exists in the current code context.
     Variable,
+
+    /// This is used to replace ordinary idents when they're referenced as types in the code.
     Type(CustomItem),
+
+    /// This is used when an identifier is resolved to be the name of a function.
     Function(FunctionSignature),
+
+    /// This is used when a variable is resolved as a static variable.
     Static(Type),
 
     /// This item is only a placeholder and its only purpose is that the analyzer can continue after encountering an error and using this to fill in the missing value.

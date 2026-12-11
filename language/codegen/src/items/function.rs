@@ -120,7 +120,9 @@ pub fn generate_fn_body<'ctx>(
             StatementVariant::FunctionCall(FunctionCall {
                 identifier,
                 arguments,
-            }) => {},
+            }) => {
+
+            },
             _ => (),
         }
     }

@@ -9,6 +9,8 @@ use crate::{
 #[derive(Debug, Error, IntoStaticStr)]
 pub enum AnalyzerError
 {
+    #[error("The item's specified field was not found.")]
+    ItemFieldNotFound,
     #[error(
         "[INTERNAL ERROR] A function `{0}`'s definition has been found but its signature is not available during analysis."
     )]

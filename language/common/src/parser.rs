@@ -8,7 +8,11 @@ use strum::{EnumDiscriminants, EnumTryAs};
 use strum_macros::Display;
 
 use crate::{
-    analyzer::{IdentifierMap, ResolvedItemReference, VariableMap}, error::{SpanInfo, Spanned, codegen::CodeGenError, parser::ParserError, syntax::SyntaxError}, imports::{ExternalDeclerationType, ImportType}, tokenizer::{Token, TokenDiscriminants}, ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
+    analyzer::{IdentifierMap, ResolvedItemReference, VariableMap},
+    error::{SpanInfo, Spanned, codegen::CodeGenError, parser::ParserError, syntax::SyntaxError},
+    imports::{ExternalDeclerationType, ImportType},
+    tokenizer::{Token, TokenDiscriminants},
+    ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
 };
 use std::hash::Hash;
 
@@ -844,7 +848,7 @@ pub enum StatementVariant
         index: Box<Spanned<StatementVariant>>,
     },
 
-    StructPropertyAccess
+    FieldAccess
     {
         variable_reference: Box<Spanned<StatementVariant>>,
         field_name: String,
@@ -958,7 +962,7 @@ impl Spanned<StatementVariant>
             } => {
                 variable_reference.map_mut_child_statements(closure)?;
             },
-            StatementVariant::StructPropertyAccess {
+            StatementVariant::FieldAccess {
                 variable_reference,
                 field_name: _,
             } => {
@@ -1419,7 +1423,7 @@ pub struct StructAttributes
 
     /// This field contains all the functions implemented for the struct.
     /// The function can be implemented through a trait or just normal impl statements.
-    pub impl_fn_list: OrdMap<String, ParsedState<FunctionDefinition, UnparsedFunctionDefinition>>,
+    pub impl_fn_list: OrdMap<String, (FunctionSignature, FunctionDefinition)>,
 }
 
 impl StructAttributes
@@ -1427,7 +1431,7 @@ impl StructAttributes
     pub fn new(
         compiler_instructions: OrdSet<CompilerInstruction>,
         traits_implemented: OrdSet<Vec<String>>,
-        impl_fn_list: OrdMap<String, ParsedState<FunctionDefinition, UnparsedFunctionDefinition>>,
+        impl_fn_list: OrdMap<String, (FunctionSignature, FunctionDefinition)>,
     ) -> Self
     {
         Self {
@@ -1956,47 +1960,4 @@ impl StructFieldReference
             field_stack: Vec::with_capacity(1),
         }
     }
-}
-
-///
-/// This function aims to resolve function that should be called from a [`StatementVariant`].
-///
-///
-/// There needs to be some sort of reordering of the function calls made in the IR representation, due to functions such as `foo.bar.baz(...).bay(...)`.
-/// In this case since function `baz` has the signature of `baz(this)`, with the representation of such: `bay(baz(foo.bar, ...), ...)`.
-///
-/// If an implemented function does not have `this` as its argument the ir representation could look like this:
-/// ```fog
-/// foo.bar.baz(a, b) => <type of the bar field>::baz(a, b)
-/// ```
-///
-/// Inorder to fetch the functions called we need the list of variables available since a variable can be a struct which has a function implemented.
-///
-/// This function outputs a newly reconstructed, reordered version of the original function call.
-///
-pub fn resolve_function(
-    ident_map: &IdentifierMap,
-    function_call: &FunctionCall,
-) -> anyhow::Result<StatementVariant>
-{
-    todo!()
-}
-
-/// This function resolves the topmost function in the identifier stack. This function resolves `foo.baz().bar()` to be `bar()`.
-/// This function is mostly used for type checking.
-pub fn fetch_function(
-    ident_map: &IdentifierMap,
-    current_identifier: Box<Spanned<StatementVariant>>,
-) -> (Vec<String>, FunctionSignature) {
-    /*
-        There are only a limited count of ways to call a function.
-        foo()
-        foo.bar()
-        (foo.bar().baz()).bar()
-        Function signatures as a variable type are not supported currently.
-    */
-
-    
-
-    todo!()
 }

@@ -8,7 +8,7 @@ use common::{
     ty::{NotNan, Type, Value},
 };
 
-use crate::semantic::control_flow_resolver::verify_control_flow;
+use crate::semantic::{control_flow_resolver::verify_control_flow, variable_resolver::fetch_struct_field};
 
 #[macro_export]
 macro_rules! create_conversion_chain {
@@ -456,7 +456,7 @@ pub fn resolve_statement_type(
             variable_reference, ..
         } => *resolve_statement_type(variable_reference, variable_map, errors)?,
 
-        StatementVariant::StructPropertyAccess {
+        StatementVariant::FieldAccess {
             variable_reference: _,
             field_name: _,
         } => todo!(),
@@ -467,10 +467,45 @@ pub fn resolve_statement_type(
             *resolve_statement_type(lhs, variable_map, errors)?
         },
         StatementVariant::NegateValue(stmt) => *resolve_statement_type(stmt, variable_map, errors)?,
-        StatementVariant::FunctionCall(_) => {
+        StatementVariant::FunctionCall(call) => {
             // Resolve function signature, by resolving its name and return type
             // To resolve the function we are gonna need the traits and everything parsed by this point so this is gonna be implemented later
-            todo!()
+            /*
+                There are only a few types that might appear here:
+                Struct,
+                Identifier,
+                TODO: Value (Only when std is implemented and hardcoded types are removed).
+            */
+
+            // Its safe to assume that whatever may be inside call.identifier its a function that can be directly called by the set of arguments given.
+            // Obviously the correctness is enforced after fetching the function that is called with this set of arguments.
+            // In this function only the function's return type is returned.
+
+            if let StatementVariant::InternalCheckedReference {
+                referenced_item, ..
+            } = &**call.identifier
+            {
+                if let ResolvedItemReference::Function(fun) = &**referenced_item {
+                    return Ok(Box::new(fun.return_type.clone()));
+                }
+                else {
+                    // Store the error about the invalid function call
+                    errors.push(
+                        call.identifier
+                            .rewrap_value(AnalyzerError::ItemNotCallableAsFunction.into()),
+                    );
+
+                    // Return a placeholder type so that the analyzer can continue
+                    return Ok(Box::new(Type::Placeholder));
+                }
+            }
+            // If this was not an ordinary function being called
+            // it is most likely some sort of struct's implemented function / any type that has a function implemented for it.
+            else {
+                // Try fetching the field of the struct
+                let field = fetch_struct_field(variable_map, &call.identifier, errors)?;
+                return Ok(Box::new(field));
+            }
         },
         StatementVariant::SetValue { .. } => Type::Void,
         StatementVariant::ModifyValueArithmetic { .. } => Type::Void,

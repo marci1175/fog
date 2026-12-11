@@ -362,6 +362,8 @@ pub enum Type
 
     Pointer(Option<Box<Type>>),
 
+    // This needs a recode -------------
+    // This needs a recode -------------
     Trait
     {
         name: String,
@@ -371,11 +373,14 @@ pub enum Type
         functions: OrdMap<String, FunctionSignature>,
     },
 
+    /// A TraitObject is basically a set of traits, I may remove them later and adopt traits better.
+    /// This is only really used when checking generic argument's function calls.
+    TraitObject(OrdSet<Vec<String>>),
+
+    // This needs a recode -------------
+    // This needs a recode -------------
     /// An unresolved type can be any of the custom types.
     Unresolved(String),
-
-    /// A TraitObject is basically a set of traits, I may remove them later and adopt traits better
-    TraitObject(OrdSet<Vec<String>>),
 
     /// This type can only be created by the compiler and is for making the compiler continue after encountering a type error.
     Placeholder,
@@ -629,10 +634,7 @@ impl Type
 
         self
     }
-}
 
-impl Type
-{
     pub fn into_value_default(&self) -> Value
     {
         match self {
@@ -681,6 +683,38 @@ impl Type
             },
         }
     }
+
+    pub fn has_member<'a>(&'a self, ident: &str) -> Option<MemberType<'a>>
+    {
+        match self {
+            Type::Struct {
+                name,
+                fields,
+                attributes,
+            } => {
+                attributes
+                    .impl_fn_list
+                    .get(ident)
+                    .map(|(s, _)| MemberType::Function(s))
+                    .or(fields.get(ident).map(|field| MemberType::Field(field)))
+            },
+            Type::Trait {
+                name,
+                access_path,
+                functions,
+            } => functions.get(ident).map(|f| MemberType::Function(f)),
+            Type::TraitObject(ord_set) => todo!(),
+
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, EnumTryAs, EnumDiscriminants)]
+pub enum MemberType<'a>
+{
+    Field(&'a Type),
+    Function(&'a FunctionSignature),
 }
 
 impl Display for Type

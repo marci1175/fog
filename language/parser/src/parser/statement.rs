@@ -90,10 +90,7 @@ pub fn parse_expr<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
             Token::OpenParentheses => {
                 // If the last statement parsed was an identifier, we should interpret the parentheses as the arguments of a function call
                 if matches!(stmt.get_inner(), StatementVariant::BasicReference { .. })
-                    || matches!(
-                        stmt.get_inner(),
-                        StatementVariant::StructPropertyAccess { .. }
-                    )
+                    || matches!(stmt.get_inner(), StatementVariant::FieldAccess { .. })
                 {
                     parse_function_call(tkns, stmt, &tkn)?
                 }
@@ -246,7 +243,7 @@ fn parse_field_access<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
         .clone();
 
     Ok(Spanned {
-        inner: StatementVariant::StructPropertyAccess {
+        inner: StatementVariant::FieldAccess {
             variable_reference: Box::new(stmt),
             field_name,
         },

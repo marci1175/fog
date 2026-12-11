@@ -33,7 +33,7 @@ pub fn fetch_value_of_statement<'ctx>(
             variable_reference,
             index,
         } => todo!(),
-        StatementVariant::StructPropertyAccess {
+        StatementVariant::FieldAccess {
             variable_reference,
             field_name,
         } => todo!(),

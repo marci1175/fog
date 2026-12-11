@@ -56,6 +56,8 @@ pub fn primitive_type_check(
                 arguments,
             }) => {
                 // Lookup signature and check types
+                let function = resolve_statement_type(&identifier, variable_map, errors)?;
+                
             },
 
             _ => (),
