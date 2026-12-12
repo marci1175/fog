@@ -1,14 +1,12 @@
 use common::{
-    analyzer::{ResolvedItemReference, VariableMap},
-    anyhow,
-    error::{Spanned, analyzer::AnalyzerError},
-    parser::{
+    analyzer::{ResolvedItemReference, VariableMap, fetch_struct_field}, anyhow, error::{Spanned, analyzer::AnalyzerError}, parser::{
         CustomItem, FunctionArgumentIdentifier, FunctionCall, FunctionSignature, StatementVariant,
-    },
-    ty::{NotNan, Type, Value},
+    }, ty::{NotNan, Type, Value},
 };
 
-use crate::semantic::{control_flow_resolver::verify_control_flow, variable_resolver::fetch_struct_field};
+use crate::semantic::{
+    control_flow_resolver::verify_control_flow,
+};
 
 #[macro_export]
 macro_rules! create_conversion_chain {
@@ -503,8 +501,20 @@ pub fn resolve_statement_type(
             // it is most likely some sort of struct's implemented function / any type that has a function implemented for it.
             else {
                 // Try fetching the field of the struct
-                let field = fetch_struct_field(variable_map, &call.identifier, errors)?;
-                return Ok(Box::new(field));
+                let field_query = fetch_struct_field(variable_map, &call.identifier);
+
+                let field_ty = match field_query {
+                    Ok(field_ty) => {
+                        field_ty
+                    },
+                    Err(error) => {
+                        errors.push(error);
+
+                        Type::Placeholder
+                    },
+                };
+
+                return Ok(Box::new(field_ty));
             }
         },
         StatementVariant::SetValue { .. } => Type::Void,

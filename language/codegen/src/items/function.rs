@@ -1,17 +1,13 @@
 use std::{collections::HashMap, ops::Add};
 
 use common::{
-    anyhow,
-    codegen::allocate::{self, VariableInstance},
-    error::{Spanned, codegen::CodeGenError},
-    inkwell::{
+    analyzer::fetch_function_call, anyhow, codegen::allocate::{self, VariableInstance}, error::{Spanned, codegen::CodeGenError}, inkwell::{
         builder::Builder,
         context::Context,
         module::Module,
         types::{AnyType, BasicMetadataTypeEnum, BasicType, FunctionType},
         values::{BasicValue, FunctionValue},
-    },
-    parser::{
+    }, parser::{
         FunctionCall, FunctionDefinition, FunctionSignature, ItemVisibility, StatementVariant,
     },
 };
@@ -121,7 +117,7 @@ pub fn generate_fn_body<'ctx>(
                 identifier,
                 arguments,
             }) => {
-
+                // fetch_function_call(&variables, &*identifier);
             },
             _ => (),
         }

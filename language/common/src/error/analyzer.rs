@@ -51,6 +51,6 @@ pub enum AnalyzerError
         "[INTERNAL ERROR] Value with type `{0}` is not numerical. Check where the automatic type resolver should be applied and primitive type check beforehand."
     )]
     InternalValueNotNumerical(Box<Type>),
-    #[error("Item is not a function and cannot be called as one.")]
+    #[error("Item or field is not a function and cannot be called as one.")]
     ItemNotCallableAsFunction,
 }
