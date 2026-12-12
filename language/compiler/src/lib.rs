@@ -12,10 +12,10 @@ use common::{
     error::{SpannedError, application::ApplicationError, codegen::CodeGenError},
     imports::ImportType,
     inkwell::{context::Context, passes::PassBuilderOptions},
+    items::{OrdSet, Type},
     parser::{GlobalContext, ItemVisibility, Stream, Streamable},
     toml,
     tracing::{error, info},
-    ty::{OrdSet, Type},
 };
 use parser::{parser::Settings, tokenizer::tokenize};
 
@@ -214,6 +214,7 @@ impl CompilerInstance
 
             // Store the compiled library in the cache
             let data = (info.clone(), last_modified);
+
             cache_modified |= match build_cache.compiled_modules.insert(
                 generate_dependency_name(name, self.is_release, &info.version),
                 data.clone(),

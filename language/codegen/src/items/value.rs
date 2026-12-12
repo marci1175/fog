@@ -37,7 +37,7 @@ pub fn fetch_value_of_statement<'ctx>(
             variable_reference,
             field_name,
         } => todo!(),
-        StatementVariant::Value(value) => value.into_inkwell_value(ctx),
+        StatementVariant::Value(value) => value.into_inkwell_value(builder, ctx),
         StatementVariant::TypeCast(spanned, _) => todo!(),
         StatementVariant::MathematicalExpression { lhs, symbol, rhs } => todo!(),
         StatementVariant::NegateValue(spanned) => todo!(),

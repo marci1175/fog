@@ -2,8 +2,11 @@ use crate::{
     anyhow,
     error::{SpanInfo, Spanned, analyzer::AnalyzerError},
     imports::{ExternalDeclerationType, ImportType},
-    parser::{CustomItem, FunctionSignature, PathMap, StatementVariant},
-    ty::Type,
+    items::Type,
+    parser::{
+        CustomItem, FunctionSignature, IdentifierMap, ImportMap, PathMap, StatementVariant,
+        VariableInformation, VariableMap,
+    },
 };
 use anyhow::{Error, Result};
 use bimap::BiMap;
@@ -13,24 +16,7 @@ use std::{collections::HashMap, hash::Hash};
 use strum::{EnumDiscriminants, EnumTryAs};
 use strum_macros::Display;
 
-pub type TypeMap = PathMap<Vec<String>, String, CustomItem>;
-pub type FnSigMap = PathMap<Vec<String>, String, FunctionSignature>;
-pub type ExternalDeclMap = PathMap<Vec<String>, String, ExternalDeclerationType>;
-pub type ImportMap = HashMap<String, ImportType>;
-pub type VariableMap = HashMap<String, Box<Type>>;
-
-/// An identifier map is only valid for a scope. It does not contain the global list of identifiers.
-pub struct IdentifierMap<'a>
-{
-    pub items: &'a TypeMap,
-    pub function_sigs: &'a FnSigMap,
-    pub external_declerations: &'a ExternalDeclMap,
-    pub imports: Option<&'a ImportMap>,
-    pub variable_map: &'a mut VariableMap,
-    pub path: &'a Vec<String>,
-}
-
-impl<'a> IdentifierMap<'a>
+impl<'a, V: VariableInformation> IdentifierMap<'a, V>
 {
     pub fn lookup_ident(&self, identifier: &String) -> Result<ResolvedItemReference>
     {
@@ -65,17 +51,13 @@ impl<'a> IdentifierMap<'a>
                     return Err(AnalyzerError::ItemNotCallableAsFunction.into());
                 },
                 ImportType::Dependency(imported_path) => {
-                    let scope = imported_path[..imported_path.len() - 1].to_vec();
+                    let scope = imported_path.to_vec();
 
-                    if let Some(imported_type) = self
-                        .items
-                        .get_item(&scope, &imported_path[imported_path.len() - 1])
-                    {
+                    if let Some(imported_type) = self.items.get_item(&scope, &identifier) {
                         Ok(self::ResolvedItemReference::Type(imported_type.clone()))
                     }
-                    else if let Some(imported_fn) = self
-                        .function_sigs
-                        .get_item(&scope, &imported_path[imported_path.len() - 1])
+                    else if let Some(imported_fn) =
+                        self.function_sigs.get_item(&scope, &identifier)
                     {
                         Ok(self::ResolvedItemReference::Function(imported_fn.clone()))
                     }
@@ -127,8 +109,8 @@ pub enum ResolvedItemReference
     Placeholder,
 }
 
-pub fn fetch_struct_field(
-    variable_map: &VariableMap,
+pub fn fetch_struct_field<V: VariableInformation>(
+    variable_map: &VariableMap<V>,
     reference: &Spanned<StatementVariant>,
 ) -> Result<Type, Spanned<Error>>
 {
@@ -146,8 +128,8 @@ pub fn fetch_struct_field(
 
             // Return the fetched member
             return match member {
-                crate::ty::MemberType::Field(f) => Ok(f.clone()),
-                crate::ty::MemberType::Function(function_signature) => {
+                crate::items::MemberType::Field(f) => Ok(f.clone()),
+                crate::items::MemberType::Function(function_signature) => {
                     Ok(function_signature.return_type.clone())
                 },
             };
@@ -159,7 +141,7 @@ pub fn fetch_struct_field(
             return Ok(match &**referenced_item {
                 ResolvedItemReference::Variable => {
                     // It is promised by using an internal checked reference that the reference is present in the correct identifier map
-                    (**variable_map.get(identifier).unwrap()).clone()
+                    (*variable_map.get(identifier).unwrap()).get_type().clone()
                 },
                 ResolvedItemReference::Function(function_signature) => {
                     function_signature.return_type.clone()
@@ -181,8 +163,8 @@ pub fn fetch_struct_field(
     }
 }
 
-pub fn fetch_function_call(
-    variable_map: &VariableMap,
+pub fn fetch_function_call<V: VariableInformation>(
+    variable_map: &VariableMap<V>,
     reference: &Spanned<StatementVariant>,
 ) -> Result<FunctionSignature, Spanned<Error>>
 {
@@ -200,8 +182,10 @@ pub fn fetch_function_call(
 
             // Return the fetched member
             return match member {
-                crate::ty::MemberType::Field(_) => Err(reference.rewrap_value(AnalyzerError::ItemNotCallableAsFunction.into())),
-                crate::ty::MemberType::Function(function_signature) => {
+                crate::items::MemberType::Field(_) => {
+                    Err(reference.rewrap_value(AnalyzerError::ItemNotCallableAsFunction.into()))
+                },
+                crate::items::MemberType::Function(function_signature) => {
                     Ok(function_signature.clone())
                 },
             };
@@ -211,9 +195,7 @@ pub fn fetch_function_call(
             referenced_item,
         } => {
             return Ok(match &**referenced_item {
-                ResolvedItemReference::Function(function_signature) => {
-                    function_signature.clone()
-                },
+                ResolvedItemReference::Function(function_signature) => function_signature.clone(),
 
                 _ => {
                     // Return a placeholde so that the compilation can continue

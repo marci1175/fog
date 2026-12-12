@@ -1,4 +1,6 @@
-use std::{cell::RefCell, collections::HashMap, path::PathBuf, rc::Rc, sync::atomic::AtomicUsize};
+use std::{
+    cell::RefCell, collections::HashMap, ops::Add, path::PathBuf, rc::Rc, sync::atomic::AtomicUsize,
+};
 
 use anyhow::Result;
 use bimap::BiMap;
@@ -8,11 +10,11 @@ use strum::{EnumDiscriminants, EnumTryAs};
 use strum_macros::Display;
 
 use crate::{
-    analyzer::{IdentifierMap, ResolvedItemReference, VariableMap},
+    analyzer::ResolvedItemReference,
     error::{SpanInfo, Spanned, codegen::CodeGenError, parser::ParserError, syntax::SyntaxError},
     imports::{ExternalDeclerationType, ImportType},
+    items::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
     tokenizer::{Token, TokenDiscriminants},
-    ty::{OrdMap, OrdSet, Type, TypeDiscriminants, Value},
 };
 use std::hash::Hash;
 
@@ -1278,12 +1280,14 @@ impl Context
         &self,
         vis: ItemVisibility,
         name: String,
+        path: Vec<String>,
         arguments: FunctionArguments,
         return_type: Type,
         compiler_instructions: OrdSet<CompilerInstruction>,
         body: Vec<Spanned<StatementVariant>>,
         enabling_features: OrdSet<String>,
         span: SpanInfo,
+        external_decleration: bool,
     ) -> (FunctionDefinition, FunctionSignature)
     {
         (
@@ -1296,8 +1300,10 @@ impl Context
             FunctionSignature {
                 visibility: vis,
                 name,
+                path,
                 args: arguments,
                 return_type,
+                external_decleration,
             },
         )
     }
@@ -1626,12 +1632,33 @@ pub struct FunctionSignature
 {
     /// Name of the function.
     pub name: String,
+    /// Path for the function.
+    pub path: Vec<String>,
     /// Required arguments of the function.
     pub args: FunctionArguments,
     /// Return type of the function.
     pub return_type: Type,
     /// The visibility of this function in the given [`Context`] (scope).
     pub visibility: ItemVisibility,
+    /// It sets whether this is an external decleration. If this is one then the function is called as is, no path is appended at codegen to the call.
+    pub external_decleration: bool,
+}
+
+impl FunctionSignature
+{
+    pub fn callable_name(&self, is_main: bool) -> String
+    {
+        if is_main {
+            return String::from("main");
+        }
+
+        if self.external_decleration {
+            self.name.clone()
+        }
+        else {
+            self.path.join("::").add(&format!("::{}", self.name))
+        }
+    }
 }
 
 impl std::fmt::Display for FunctionSignature
@@ -1690,7 +1717,7 @@ impl FunctionArguments
 pub enum FunctionArgumentIdentifier<IDENT, IDX>
 {
     Identifier(IDENT),
-    Index(IDX),
+    Order(IDX),
 }
 
 pub fn fn_arg_to_string(fn_name: &str, fn_arg: &FunctionArgumentIdentifier<String, usize>)
@@ -1698,7 +1725,7 @@ pub fn fn_arg_to_string(fn_name: &str, fn_arg: &FunctionArgumentIdentifier<Strin
 {
     match fn_arg {
         FunctionArgumentIdentifier::Identifier(ident) => ident.to_string(),
-        FunctionArgumentIdentifier::Index(idx) => {
+        FunctionArgumentIdentifier::Order(idx) => {
             format!("{fn_name}_idx_{idx}_arg")
         },
     }
@@ -1959,5 +1986,36 @@ impl StructFieldReference
             // Most struct references are one field deep, might aswell take a guess
             field_stack: Vec::with_capacity(1),
         }
+    }
+}
+
+pub type TypeMap = PathMap<Vec<String>, String, CustomItem>;
+pub type FnSigMap = PathMap<Vec<String>, String, FunctionSignature>;
+pub type ExternalDeclMap = PathMap<Vec<String>, String, ExternalDeclerationType>;
+pub type ImportMap = HashMap<String, ImportType>;
+pub type VariableMap<V: VariableInformation> = HashMap<String, V>;
+
+/// An identifier map is only valid for a scope. It does not contain the global list of identifiers.
+pub struct IdentifierMap<'a, V: VariableInformation>
+{
+    pub items: &'a TypeMap,
+    pub function_sigs: &'a FnSigMap,
+    pub external_declerations: &'a ExternalDeclMap,
+    pub imports: Option<&'a ImportMap>,
+    pub variable_map: &'a mut VariableMap<V>,
+    pub path: &'a Vec<String>,
+}
+
+/// A common interface for all variable storing types.
+pub trait VariableInformation
+{
+    fn get_type(&self) -> &Type;
+}
+
+impl VariableInformation for Box<Type>
+{
+    fn get_type(&self) -> &Type
+    {
+        &self
     }
 }

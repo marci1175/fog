@@ -1,9 +1,8 @@
 use common::{
-    analyzer::VariableMap,
     anyhow,
     error::{Spanned, parser::ParserError},
-    parser::{FunctionCall, StatementVariant},
-    ty::Type,
+    items::Type,
+    parser::{FunctionCall, StatementVariant, VariableMap},
 };
 
 use crate::semantic::type_resolver::resolve_statement_type;
@@ -12,7 +11,7 @@ use crate::semantic::type_resolver::resolve_statement_type;
 pub fn primitive_type_check(
     stmt: &mut Spanned<StatementVariant>,
     errors: &mut Vec<Spanned<anyhow::Error>>,
-    variable_map: &VariableMap,
+    variable_map: &VariableMap<Box<Type>>,
 ) -> anyhow::Result<()>
 {
     // Iterate over all the statements in the body and their child statements
@@ -57,8 +56,6 @@ pub fn primitive_type_check(
             }) => {
                 // Lookup signature and check types
                 let function = resolve_statement_type(&identifier, variable_map, errors)?;
-
-                
             },
 
             _ => (),

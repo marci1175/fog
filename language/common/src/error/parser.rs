@@ -3,9 +3,9 @@ use thiserror::Error;
 
 use crate::{
     error::syntax::SyntaxError,
+    items::Type,
     parser::{StatementVariant, VariableReference},
     tokenizer::Token,
-    ty::Type,
 };
 
 #[derive(Clone, Debug, Error)]

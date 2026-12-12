@@ -23,8 +23,8 @@ use common::{
         types::AsTypeRef,
         values::BasicValue,
     },
+    items::Type,
     parser::{CustomItem, FunctionDefinition, FunctionSignature},
-    ty::Type,
 };
 use std::{
     ffi::{CStr, CString},

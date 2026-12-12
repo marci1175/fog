@@ -2,8 +2,8 @@ use strum::IntoStaticStr;
 use thiserror::Error;
 
 use crate::{
+    items::{Type, Value},
     parser::StatementVariant,
-    ty::{Type, Value},
 };
 
 #[derive(Debug, Error, IntoStaticStr)]

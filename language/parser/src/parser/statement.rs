@@ -10,6 +10,7 @@ use crate::parser::{
 use common::{
     anyhow,
     error::{Spanned, parser::ParserError, syntax::SyntaxError},
+    items::OrdMap,
     parser::{
         FunctionArgumentIdentifier, FunctionCall, LogicalOperator, MathematicalSymbol,
         Order::{self, Bigger, Smaller},
@@ -17,7 +18,6 @@ use common::{
         find_closing_paren,
     },
     tokenizer::{Token, TokenDiscriminants},
-    ty::OrdMap,
 };
 
 pub fn parse_statement<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
@@ -549,7 +549,7 @@ fn parse_function_call<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
             }
             else {
                 arguments.insert(
-                    FunctionArgumentIdentifier::Index(argument_idx),
+                    FunctionArgumentIdentifier::Order(argument_idx),
                     Box::new(parse_expr(&mut argument_tkns, None)?),
                 );
             }

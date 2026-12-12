@@ -6,12 +6,12 @@ use common::{
 use common::{
     anyhow::{self},
     error::{Spanned, parser::ParserError, syntax::SyntaxError},
+    items::{OrdMap, OrdSet, Type},
     parser::{
         Context, ItemVisibility, MathematicalSymbol, StatementVariant, Stream, Streamable,
         VARIABLE_ID_SOURCE, find_closing_braces,
     },
     tokenizer::{Token, TokenDiscriminants},
-    ty::{OrdMap, OrdSet, Type},
 };
 
 use crate::parser::{
@@ -118,12 +118,14 @@ pub fn parse_function(
     Ok(ctx.create_function(
         *vis,
         function_name,
+        ctx.path.clone(),
         arguments,
         return_type,
         compiler_instructions,
         fn_body,
         OrdSet::wrap(enabling_features),
         combine_span_info(&[*opening_tkn.get_span(), *closing_tkn.get_span()], true),
+        false,
     ))
 }
 

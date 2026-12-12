@@ -4,8 +4,8 @@ use inkwell::values::ArrayValue;
 
 use crate::{
     error::{Spanned, codegen::CodeGenError},
-    parser::{StatementVariant, UniqueId},
-    ty::{Type, Value},
+    items::{Type, Value},
+    parser::{StatementVariant, UniqueId, VariableInformation},
 };
 use anyhow::{self, Result, bail, ensure};
 use inkwell::{
@@ -114,9 +114,19 @@ pub struct VariableInstance<'ctx>
     /// The pointer to the allocation where this variable is allocated.
     _inner: VariableInner<'ctx>,
     /// The type of this variable. This is used when writing or reading from this variable.
-    ty: BasicTypeEnum<'ctx>,
+    llvm_ty: BasicTypeEnum<'ctx>,
+    /// The inner type of the variable.
+    ty: Box<Type>,
     /// The name of the variable
     name: &'ctx str,
+}
+
+impl<'ctx> VariableInformation for VariableInstance<'ctx>
+{
+    fn get_type(&self) -> &Type
+    {
+        &self.ty
+    }
 }
 
 /// The types of a variabe that can exist in the context of a function body.
@@ -133,9 +143,19 @@ pub enum VariableInner<'ctx>
 
 impl<'ctx> VariableInstance<'ctx>
 {
-    pub fn new(_inner: VariableInner<'ctx>, ty: BasicTypeEnum<'ctx>, name: &'ctx str) -> Self
+    pub fn new(
+        _inner: VariableInner<'ctx>,
+        llvm_ty: BasicTypeEnum<'ctx>,
+        ty: Box<Type>,
+        name: &'ctx str,
+    ) -> Self
     {
-        Self { _inner, ty, name }
+        Self {
+            _inner,
+            llvm_ty,
+            ty,
+            name,
+        }
     }
 
     /// Fetches the value of the variable.
@@ -143,7 +163,7 @@ impl<'ctx> VariableInstance<'ctx>
     {
         Ok(match self._inner {
             VariableInner::SSA(inner) => inner,
-            VariableInner::Memory(ptr) => builder.build_load(self.ty, ptr, self.name)?,
+            VariableInner::Memory(ptr) => builder.build_load(self.llvm_ty, ptr, self.name)?,
         })
     }
 
@@ -159,7 +179,7 @@ impl<'ctx> VariableInstance<'ctx>
             VariableInner::SSA(_) => bail!("Cannot store a value in an SSA value!"),
             VariableInner::Memory(pointer_value) => {
                 // Ensure we are storing a value thats compatible with the type of this variable
-                if self.ty != value.get_type() {
+                if self.llvm_ty != value.get_type() {
                     return Err(CodeGenError::InternalVariableStoreTypeMismatch.into());
                 }
 

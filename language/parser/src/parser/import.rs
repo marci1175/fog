@@ -4,9 +4,9 @@ use common::{
     anyhow,
     error::{Spanned, parser::ParserError, syntax::SyntaxError::InvalidImportDefinition},
     imports::{ExternalDeclerationType, ImportType},
+    items::Value,
     parser::{FunctionArguments, FunctionSignature, ItemVisibility, Streamable},
     tokenizer::{Token, TokenDiscriminants},
-    ty::Value,
 };
 
 use crate::parser::{function::parse_function_signature, ty::parse_type};
@@ -67,7 +67,6 @@ pub fn parse_import_statement<S: Streamable<Spanned<Token>>>(
             Token::Identifier(ident) => {
                 // Stores the elements of the import chain
                 let mut path_chain: Vec<String> = vec![];
-                // let mut path_chain: Vec<String> = current_path_stack.to_vec();
 
                 // Store the very first chain item
                 path_chain.push(ident.clone());
@@ -105,7 +104,7 @@ pub fn parse_import_statement<S: Streamable<Spanned<Token>>>(
                 }
 
                 // Get the last item of the chain, as that will be the ident that is actually referenced in the code later on
-                let item_name = path_chain.last().ok_or(ParserError::InvalidImportPath)?;
+                let item_name = path_chain.pop().ok_or(ParserError::InvalidImportPath)?;
 
                 (item_name.clone(), ImportType::Dependency(path_chain))
             },
@@ -176,6 +175,7 @@ pub fn parse_import_statement<S: Streamable<Spanned<Token>>>(
 }
 
 pub fn parse_external_decl<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
+    path: &[String],
     tkns: &mut S,
     external_decls: &mut HashMap<String, ExternalDeclerationType>,
 ) -> anyhow::Result<()>
@@ -224,9 +224,10 @@ pub fn parse_external_decl<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
                 ExternalDeclerationType::Function(Box::new(FunctionSignature {
                     name,
                     args,
+                    path: path.to_vec(),
                     return_type,
-                    // It really doesnt matter what you set this to since the external declerations are searched separately.
-                    visibility: ItemVisibility::Private,
+                    visibility: ItemVisibility::Public,
+                    external_decleration: true,
                 })),
             );
         }

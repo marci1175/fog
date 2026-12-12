@@ -12,6 +12,7 @@ use crate::{
 };
 use indexmap::{IndexMap, IndexSet};
 use inkwell::{
+    builder::Builder,
     context::Context,
     types::{BasicType, BasicTypeEnum},
     values::{BasicValue, BasicValueEnum},
@@ -191,6 +192,7 @@ impl Value
 {
     pub fn into_inkwell_value<'ctx>(
         &self,
+        builder: &Builder<'ctx>,
         ctx: &'ctx Context,
     ) -> anyhow::Result<BasicValueEnum<'ctx>>
     {
@@ -224,7 +226,28 @@ impl Value
                 BasicValueEnum::IntValue(ctx.i8_type().const_int(*value as u64, false))
             },
             Value::String(value) => {
-                BasicValueEnum::ArrayValue(allocate_string(ctx.i8_type(), &*value))
+                let array = allocate_string(ctx.i8_type(), &*value);
+                let array_type = array.get_type();
+
+                // Allocate stack storage for the array
+                let array_ptr = builder.build_alloca(array_type, "array_ptr")?;
+
+                // Store the array value
+                builder.build_store(array_ptr, array)?;
+
+                let zero = ctx.i32_type().const_zero();
+
+                // Get pointer to first element
+                let ptr = unsafe {
+                    builder.build_in_bounds_gep(
+                        array_type,
+                        array_ptr,
+                        &[zero, zero],
+                        "first_element_ptr",
+                    )?
+                };
+
+                BasicValueEnum::PointerValue(ptr)
             },
             Value::Boolean(value) => {
                 BasicValueEnum::IntValue(ctx.bool_type().const_int(*value as u64, false))

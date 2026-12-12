@@ -1,14 +1,21 @@
 use std::{collections::HashMap, ops::Add};
 
 use common::{
-    analyzer::fetch_function_call, anyhow, codegen::allocate::{self, VariableInstance}, error::{Spanned, codegen::CodeGenError}, inkwell::{
+    analyzer::fetch_function_call,
+    anyhow,
+    codegen::allocate::{self, VariableInstance, create_new_variable},
+    error::{Spanned, codegen::CodeGenError},
+    inkwell::{
         builder::Builder,
         context::Context,
         module::Module,
         types::{AnyType, BasicMetadataTypeEnum, BasicType, FunctionType},
-        values::{BasicValue, FunctionValue},
-    }, parser::{
-        FunctionCall, FunctionDefinition, FunctionSignature, ItemVisibility, StatementVariant,
+        values::{BasicMetadataValueEnum, BasicValue, FunctionValue},
+    },
+    items::{OrdMap, Type},
+    parser::{
+        FunctionArgumentIdentifier, FunctionArguments, FunctionCall, FunctionDefinition,
+        FunctionSignature, GlobalContext, ItemVisibility, StatementVariant,
     },
 };
 
@@ -52,6 +59,7 @@ pub fn create_function_type<'ctx>(
 pub fn generate_fn_body<'ctx>(
     ctx: &'ctx Context,
     builder: &Builder<'ctx>,
+    module: &Module<'ctx>,
     signature: &FunctionSignature,
     function: FunctionValue<'ctx>,
     body: &[Spanned<StatementVariant>],
@@ -62,7 +70,7 @@ pub fn generate_fn_body<'ctx>(
     let mut variables: HashMap<String, VariableInstance> = HashMap::new();
 
     // Load the arguments into the variable map
-    for (idx, (name, _)) in signature.args.arguments.iter().enumerate() {
+    for (idx, (name, (ty, _))) in signature.args.arguments.iter().enumerate() {
         let argument = function
             .get_nth_param(idx as u32)
             .ok_or(CodeGenError::InternalFunctionArgumentCount)?;
@@ -72,6 +80,7 @@ pub fn generate_fn_body<'ctx>(
             VariableInstance::new(
                 allocate::VariableInner::SSA(argument),
                 argument.get_type(),
+                Box::new(ty.clone()),
                 &*name,
             ),
         );
@@ -86,10 +95,11 @@ pub fn generate_fn_body<'ctx>(
                 ..
             } => {
                 // Allocate the new variable in the IR
-                let variable_type = variable_type
+                let llvm_ty = variable_type
                     .to_basic_type_enum(&ctx)?
                     .ok_or(CodeGenError::InternalVoidTypeVariable)?;
-                let allocation = builder.build_alloca(variable_type, *&variable_name)?;
+
+                let allocation = builder.build_alloca(llvm_ty, *&variable_name)?;
                 builder.build_store(
                     allocation,
                     fetch_value_of_statement(&ctx, builder, variable_value.get_inner())?,
@@ -100,7 +110,8 @@ pub fn generate_fn_body<'ctx>(
                     variable_name.clone(),
                     VariableInstance::new(
                         allocate::VariableInner::Memory(allocation),
-                        variable_type,
+                        llvm_ty,
+                        variable_type.clone(),
                         &*variable_name,
                     ),
                 );
@@ -117,7 +128,18 @@ pub fn generate_fn_body<'ctx>(
                 identifier,
                 arguments,
             }) => {
-                // fetch_function_call(&variables, &*identifier);
+                // Fetch the function being called
+                // Build the actual function call from the signature
+                let called_fn =
+                    fetch_function_call(&variables, &*identifier).map_err(|e| e.inner)?;
+
+                let callable_name = called_fn.callable_name(false);
+
+                // Build a list of arguments from the arguments passed in (this is guaranteed to be checked by the analyzer (except when its not lol))
+                let args = build_argument_list(ctx, builder, called_fn.args, arguments)?;
+
+                // Build function call
+                builder.build_call(module.get_function(&callable_name).unwrap(), &args, "")?;
             },
             _ => (),
         }
@@ -126,35 +148,67 @@ pub fn generate_fn_body<'ctx>(
     Ok(())
 }
 
+pub fn build_argument_list<'ctx>(
+    ctx: &'ctx Context,
+    builder: &Builder<'ctx>,
+    functions_sig_arguments: FunctionArguments,
+    argument_values: &OrdMap<
+        FunctionArgumentIdentifier<String, usize>,
+        Box<Spanned<StatementVariant>>,
+    >,
+) -> anyhow::Result<Vec<BasicMetadataValueEnum<'ctx>>>
+{
+    let argument_list = &functions_sig_arguments.arguments;
+
+    // We should initalize the list with a bunch of None-s symbolizing that an argument has not been passed into that specific slot
+    let mut passed_argument_list: Vec<Option<BasicMetadataValueEnum>> =
+        vec![None; functions_sig_arguments.arguments.len()];
+
+    for (ident, value) in argument_values.iter() {
+        let slot: &mut Option<BasicMetadataValueEnum> = match ident {
+            FunctionArgumentIdentifier::Identifier(name) => {
+                let (idx, _, (_, _)) = argument_list
+                    .get_full(name)
+                    .ok_or(CodeGenError::InternalInvalidNamedArgument)?;
+
+                &mut passed_argument_list[idx]
+            },
+            FunctionArgumentIdentifier::Order(_) => {
+                let idx = passed_argument_list
+                    .iter_mut()
+                    .position(|arg| arg.is_none())
+                    .ok_or(CodeGenError::InternalFunctionArgumentCount)?;
+
+                &mut passed_argument_list[idx]
+            },
+        };
+
+        // Enter a value for the slot
+        *slot = Some(fetch_value_of_statement(ctx, builder, &*value)?.into());
+    }
+
+    // Iter over all the arguments and unwrap them, if its a None then we should return an error since we failed setting a value to all of the arguments
+    Ok(passed_argument_list
+        .into_iter()
+        .map(|arg| arg.ok_or(CodeGenError::InternalFunctionArgumentCount))
+        .collect::<Result<Vec<_>, _>>()?)
+}
+
 pub fn store_fn_in_module<'ctx>(
     ctx: &'ctx Context,
     builder: &Builder<'ctx>,
-    path: &[String],
-    name: &str,
     definition: &FunctionDefinition,
     signature: &FunctionSignature,
     module: &Module<'ctx>,
     is_main: bool,
 ) -> Result<(), anyhow::Error>
 {
-    let function = module.add_function(
-        &if is_main {
-            String::from("main")
-        }
-        else {
-            path.join("::").add(&format!("::{name}"))
-        },
-        create_function_type(ctx, signature)?,
-        Some({
-            match signature.visibility {
-                ItemVisibility::Private => common::inkwell::module::Linkage::Internal,
-                ItemVisibility::Public => common::inkwell::module::Linkage::External,
-                ItemVisibility::Branch => {
-                    return Err(CodeGenError::InternalInvalidStructReference.into());
-                },
-            }
-        }),
-    );
+    let fn_name = signature.callable_name(is_main);
+
+    // let function = add_function_to_module(ctx, path, name, signature, module, is_main)?;
+    let function = module
+        .get_function(&fn_name)
+        .ok_or(CodeGenError::InternalFunctionNotFound(fn_name))?;
 
     // Add hints to the compiler
     add_compiler_hints_to_fn(ctx, &definition.compiler_instructions, function)?;
@@ -166,7 +220,29 @@ pub fn store_fn_in_module<'ctx>(
     builder.position_at_end(entry);
 
     // Parse the function's body
-    generate_fn_body(ctx, builder, signature, function, &definition.body)?;
+    generate_fn_body(ctx, builder, module, signature, function, &definition.body)?;
 
     Ok(())
+}
+
+pub fn add_function_to_module<'ctx>(
+    ctx: &'ctx Context,
+    signature: &FunctionSignature,
+    module: &Module<'ctx>,
+    is_main: bool,
+) -> Result<FunctionValue<'ctx>, anyhow::Error>
+{
+    Ok(module.add_function(
+        &signature.callable_name(is_main),
+        create_function_type(ctx, signature)?,
+        Some({
+            match signature.visibility {
+                ItemVisibility::Private => common::inkwell::module::Linkage::Internal,
+                ItemVisibility::Public => common::inkwell::module::Linkage::External,
+                ItemVisibility::Branch => {
+                    return Err(CodeGenError::InternalInvalidStructReference.into());
+                },
+            }
+        }),
+    ))
 }

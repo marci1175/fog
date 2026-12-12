@@ -1,8 +1,8 @@
 use common::{
     anyhow,
     inkwell::{attributes::Attribute, context::Context, values::FunctionValue},
+    items::OrdSet,
     parser::CompilerInstruction,
-    ty::OrdSet,
 };
 
 pub fn add_compiler_hints_to_fn(

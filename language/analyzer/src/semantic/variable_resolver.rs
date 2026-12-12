@@ -1,9 +1,13 @@
 use common::{
-    analyzer::{IdentifierMap, ResolvedItemReference, VariableMap}, anyhow::{self, Error}, error::{Spanned, analyzer::AnalyzerError, parser::ParserError}, parser::{FunctionCall, FunctionSignature, StatementVariant}, ty::Type,
+    analyzer::ResolvedItemReference,
+    anyhow::{self, Error},
+    error::{Spanned, analyzer::AnalyzerError, parser::ParserError},
+    items::Type,
+    parser::{FunctionCall, FunctionSignature, IdentifierMap, StatementVariant},
 };
 
 pub fn resolve_identifiers(
-    identifier_map: IdentifierMap,
+    identifier_map: IdentifierMap<Box<Type>>,
     body: &mut Vec<Spanned<StatementVariant>>,
     errors: &mut Vec<Spanned<anyhow::Error>>,
 ) -> anyhow::Result<()>

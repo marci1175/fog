@@ -1,12 +1,12 @@
 use common::{
     anyhow,
     error::{Spanned, parser::ParserError, syntax::SyntaxError},
+    items::{OrdMap, OrdSet, Type},
     parser::{
         CompilerInstruction, Context, ItemVisibility, Stream, Streamable, StructAttributes,
         StructDefinition,
     },
     tokenizer::{self, Token, TokenDiscriminants},
-    ty::{OrdMap, OrdSet, Type},
 };
 
 use crate::parser::function::parse_generics;

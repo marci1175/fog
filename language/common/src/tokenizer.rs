@@ -1,10 +1,10 @@
 use crate::{
     error::{Spanned, parser::ParserError},
+    items::{Type, Value},
     parser::{
         CompilerInstructionDiscriminants, ItemVisibility, LogicalOperator, MathematicalSymbol,
         Order,
     },
-    ty::{Type, Value},
 };
 use strum::EnumTryAs;
 

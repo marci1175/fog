@@ -1,13 +1,12 @@
 use std::collections::HashMap;
 
 use common::{
-    analyzer::IdentifierMap,
     anyhow,
     error::{Spanned, analyzer::AnalyzerError},
     imports::{ExternalDeclerationType, ImportType},
-    parser::{CustomItem, FunctionSignature, GlobalContext, PathMap},
+    items::Type,
+    parser::{CustomItem, FunctionSignature, GlobalContext, IdentifierMap, PathMap},
     tracing::info,
-    ty::Type,
 };
 
 use crate::semantic::{

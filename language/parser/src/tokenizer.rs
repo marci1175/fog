@@ -1,9 +1,9 @@
 use common::{
     anyhow,
     error::{CharPosition, SpanInfo, Spanned},
+    items::Value,
     parser::{CompilerInstructionDiscriminants, LogicalOperator},
     tokenizer::{Token, TypeToken},
-    ty::Value,
 };
 
 pub fn tokenize(input: &str) -> anyhow::Result<Vec<Spanned<Token>>>

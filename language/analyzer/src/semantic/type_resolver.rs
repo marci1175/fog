@@ -1,12 +1,16 @@
 use common::{
-    analyzer::{ResolvedItemReference, VariableMap, fetch_struct_field}, anyhow, error::{Spanned, analyzer::AnalyzerError}, parser::{
+    analyzer::{ResolvedItemReference, fetch_function_call, fetch_struct_field},
+    anyhow,
+    error::{Spanned, analyzer::AnalyzerError},
+    items::{NotNan, Type, Value},
+    parser::{
         CustomItem, FunctionArgumentIdentifier, FunctionCall, FunctionSignature, StatementVariant,
-    }, ty::{NotNan, Type, Value},
+        VariableMap,
+    },
+    tracing::field,
 };
 
-use crate::semantic::{
-    control_flow_resolver::verify_control_flow,
-};
+use crate::semantic::control_flow_resolver::verify_control_flow;
 
 #[macro_export]
 macro_rules! create_conversion_chain {
@@ -265,7 +269,7 @@ fn resolve_numerical_size_in_statement(
                                 FunctionArgumentIdentifier::Identifier(arg_name) => {
                                     args.get(arg_name)
                                 },
-                                FunctionArgumentIdentifier::Index(idx) => {
+                                FunctionArgumentIdentifier::Order(idx) => {
                                     args.get_index(*idx).map(|(_, v)| v)
                                 },
                             };
@@ -279,12 +283,12 @@ fn resolve_numerical_size_in_statement(
                                 // Store error of the argument nad continue parsing
                                 errors.push(Spanned {
                                     inner: {
-                                        if let FunctionArgumentIdentifier::Index(argument_idx) =
+                                        if let FunctionArgumentIdentifier::Order(argument_idx) =
                                             arg_ident
                                         {
                                             AnalyzerError::FunctionArgumentCountInvalid(
                                                 args.len(),
-                                                *argument_idx,
+                                                *argument_idx + 1,
                                             )
                                         }
                                         else {
@@ -391,12 +395,12 @@ pub fn resolve_numerical_size_in_fn_body(
 /// This function resolves statements that have a return type by default. Such as values (0, 42, 5), variables' type, function calls, etc.
 /// Statements like `return foo;` do not have a directly returned type (or value).
 pub fn resolve_statement_type(
-    stmt: &StatementVariant,
-    variable_map: &VariableMap,
+    stmt: &Spanned<StatementVariant>,
+    variable_map: &VariableMap<Box<Type>>,
     errors: &mut Vec<Spanned<anyhow::Error>>,
 ) -> anyhow::Result<Box<Type>>
 {
-    let resolved_type = match stmt {
+    let resolved_type = match stmt.get_inner() {
         StatementVariant::InternalCheckedReference {
             identifier,
             referenced_item,
@@ -457,7 +461,17 @@ pub fn resolve_statement_type(
         StatementVariant::FieldAccess {
             variable_reference: _,
             field_name: _,
-        } => todo!(),
+        } => {
+            let field_query = fetch_struct_field(variable_map, stmt);
+
+            match field_query {
+                Ok(field_ty) => field_ty,
+                Err(error) => {
+                    errors.push(error);
+                    Type::Placeholder
+                },
+            }
+        },
 
         StatementVariant::Value(value) => value.get_type(),
         StatementVariant::TypeCast(_, target) => *target.clone(),
@@ -501,12 +515,10 @@ pub fn resolve_statement_type(
             // it is most likely some sort of struct's implemented function / any type that has a function implemented for it.
             else {
                 // Try fetching the field of the struct
-                let field_query = fetch_struct_field(variable_map, &call.identifier);
+                let field_query = fetch_function_call(variable_map, &call.identifier);
 
                 let field_ty = match field_query {
-                    Ok(field_ty) => {
-                        field_ty
-                    },
+                    Ok(sig) => sig.return_type,
                     Err(error) => {
                         errors.push(error);
 
@@ -552,7 +564,7 @@ pub fn resolve_statement_type(
 
             // Fetch all array values' return type
             for val in values {
-                let ret_ty = resolve_statement_type(val.get_inner(), variable_map, errors)?;
+                let ret_ty = resolve_statement_type(val, variable_map, errors)?;
                 types.push(val.rewrap_value(ret_ty));
             }
 

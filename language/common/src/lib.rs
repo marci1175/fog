@@ -9,7 +9,7 @@ pub mod codegen;
 pub mod analyzer;
 
 /// Type definitions related to helper types and types inside the language
-pub mod ty;
+pub mod items;
 
 /// Main fog compiler frontend
 pub mod compiler;

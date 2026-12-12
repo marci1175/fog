@@ -7,12 +7,12 @@ public function test(a: int): void {
 
 public function main(): int {
     const int a = 30;
-    while (a == 30) {
+
+    while (a != 30) {
         printf("Hello");
     }
-    
-    hello();
-    test(24);
 
-    return 2343;
-}
+    printf("EMMMMMAAAAA <3");
+
+    return 0;
+}$

@@ -12,12 +12,12 @@ use common::{
     anyhow::{self, Result},
     compiler::ProjectConfig,
     error::{Spanned, parser::ParserError, syntax::SyntaxError},
+    items::OrdSet,
     parser::{
         CompilerInstruction, CompilerInstructionDiscriminants, Context, Stream, Streamable,
         child_iterator_until,
     },
     tokenizer::{Token, TokenDiscriminants},
-    ty::OrdSet,
 };
 
 use crate::parser::{
@@ -164,7 +164,11 @@ impl Settings
                     )?;
 
                     // Parse ffi/external declerations.
-                    parse_external_decl(&mut external_decl_tokens, &mut ctx.ffi_declerations)?;
+                    parse_external_decl(
+                        &ctx.path,
+                        &mut external_decl_tokens,
+                        &mut ctx.ffi_declerations,
+                    )?;
 
                     drop(external_decl_tokens);
 

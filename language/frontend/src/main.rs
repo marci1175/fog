@@ -6,10 +6,10 @@ use common::{
     anyhow,
     compiler::{BuildManifest, ProjectConfig},
     error::{application::ApplicationError, linker::LinkerError},
+    items::OrdSet,
     toml,
     tracing::{info, warn},
     tracing_subscriber,
-    ty::OrdSet,
 };
 use compiler::CompilerInstance;
 use linker::link;

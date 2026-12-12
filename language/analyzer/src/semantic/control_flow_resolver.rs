@@ -1,9 +1,8 @@
 use common::{
-    analyzer::VariableMap,
     anyhow,
     error::{Spanned, analyzer::AnalyzerError},
-    parser::StatementVariant,
-    ty::Type,
+    items::Type,
+    parser::{StatementVariant, VariableMap},
 };
 
 use crate::semantic::type_resolver::resolve_statement_type;
@@ -11,7 +10,7 @@ use crate::semantic::type_resolver::resolve_statement_type;
 /// This function only parses and verifies the control flow of the function body until an unconditional return statement.
 pub fn verify_control_flow(
     body: &Vec<Spanned<StatementVariant>>,
-    variable_map: &VariableMap,
+    variable_map: &VariableMap<Box<Type>>,
     errors: &mut Vec<Spanned<anyhow::Error>>,
     target_return_ty: Option<Type>,
 ) -> anyhow::Result<Type>
@@ -67,7 +66,7 @@ fn verify_uniform_return_type(
 /// Fetches the return types of the function body passed in.
 fn fetch_returned_types(
     body: &[Spanned<StatementVariant>],
-    variable_map: &VariableMap,
+    variable_map: &VariableMap<Box<Type>>,
     returned_types: &mut Vec<Spanned<Box<Type>>>,
     errors: &mut Vec<Spanned<anyhow::Error>>,
 ) -> anyhow::Result<bool>
@@ -83,15 +82,10 @@ fn fetch_returned_types(
             StatementVariant::ReturnValue { value } => {
                 // Store the returned type
                 returned_types.push(Spanned {
-                    inner: resolve_statement_type(
-                        &value
-                            .as_ref()
-                            .as_ref()
-                            .map(|val| val.inner.clone())
-                            .unwrap_or(StatementVariant::Value(Box::new(common::ty::Value::Void))),
-                        variable_map,
-                        errors,
-                    )?,
+                    inner: match &**value {
+                        Some(value) => resolve_statement_type(&value, variable_map, errors)?,
+                        None => Box::new(common::items::Type::Void),
+                    },
                     span,
                 });
 
