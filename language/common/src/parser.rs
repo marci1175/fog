@@ -1993,7 +1993,7 @@ pub type TypeMap = PathMap<Vec<String>, String, CustomItem>;
 pub type FnSigMap = PathMap<Vec<String>, String, FunctionSignature>;
 pub type ExternalDeclMap = PathMap<Vec<String>, String, ExternalDeclerationType>;
 pub type ImportMap = HashMap<String, ImportType>;
-pub type VariableMap<V: VariableInformation> = HashMap<String, V>;
+pub type VariableMap<V> = HashMap<String, V>;
 
 /// An identifier map is only valid for a scope. It does not contain the global list of identifiers.
 pub struct IdentifierMap<'a, V: VariableInformation>
@@ -2016,6 +2016,6 @@ impl VariableInformation for Box<Type>
 {
     fn get_type(&self) -> &Type
     {
-        &self
+        self
     }
 }

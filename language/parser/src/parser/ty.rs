@@ -83,9 +83,9 @@ pub fn parse_struct(
                 )?;
 
                 // After the colon the field's type should follow
-                if let Some(ty) = tokens.consume() {
+                if tokens.peek_next().is_some() {
                     // Fetch the type of the field
-                    let field_ty = create_ty_token(ty)?;
+                    let field_ty = parse_type(tokens)?;
 
                     // Store the field of the struct
                     fields.insert(name.clone(), field_ty);
@@ -242,22 +242,4 @@ pub fn parse_type<S: Streamable<Spanned<Token>>>(tokens: &mut S) -> anyhow::Resu
     }
 
     Err(ParserError::ExpectedTypeReference.into())
-}
-
-pub fn create_ty_token(ty: &Spanned<Token>) -> Result<Type, anyhow::Error>
-{
-    let arg_ty = match ty.get_inner() {
-        Token::Identifier(ty_name) => {
-            // Store the type as unresolved, this will be resolved later at the semantic checking process
-            Type::Unresolved(ty_name.clone())
-        },
-        Token::TypeDefinition(ty) => {
-            // Turn the concrete typetoken into a type
-            (ty.clone()).try_into()?
-        },
-
-        // Invalid syntax, return an error
-        _ => return Err(ParserError::InvalidArgumentType.into()),
-    };
-    Ok(arg_ty)
 }

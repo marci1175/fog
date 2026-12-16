@@ -103,6 +103,8 @@ impl Settings
                                     std::mem::take(&mut item_compiler_instruction),
                                 )?;
 
+                                dbg!(&struct_def.fields);
+
                                 ctx.items.insert(
                                     ctx.path.clone(),
                                     struct_def.name.clone(),
@@ -117,6 +119,8 @@ impl Settings
                                     std::mem::take(&mut item_compiler_instruction),
                                     None,
                                 )?;
+
+                                dbg!(&sig.args.arguments);
 
                                 ctx.functions.insert(
                                     ctx.path.clone(),

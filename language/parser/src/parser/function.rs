@@ -14,11 +14,7 @@ use common::{
     tokenizer::{Token, TokenDiscriminants},
 };
 
-use crate::parser::{
-    dbg::combine_span_info,
-    statement::parse_statement,
-    ty::{create_ty_token, parse_type},
-};
+use crate::parser::{dbg::combine_span_info, statement::parse_statement, ty::parse_type};
 
 /// The function parses the entire function, but does not validate the function's body.
 /// Syntax of a function:
@@ -250,9 +246,9 @@ pub fn parse_function_signature<S: Streamable<Spanned<Token>>>(
                 )?;
 
                 // The next token should be a concrete type or an identifier.
-                if let Some(ty) = tokens.consume() {
+                if tokens.peek_next().is_some() {
                     // Get the function argument's type
-                    let arg_ty = create_ty_token(ty)?;
+                    let arg_ty = parse_type(tokens)?;
 
                     // Store the argument
                     let insertion_result = function_args.arguments.insert(

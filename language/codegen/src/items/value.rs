@@ -1,10 +1,6 @@
 use common::{
     anyhow,
-    inkwell::{
-        builder::Builder,
-        context::Context,
-        values::{BasicValue, BasicValueEnum},
-    },
+    inkwell::{builder::Builder, context::Context, values::BasicValueEnum},
     parser::{FunctionCall, StatementVariant},
 };
 
@@ -18,50 +14,68 @@ pub fn fetch_value_of_statement<'ctx>(
 {
     match stmt {
         StatementVariant::InternalCheckedReference {
-            identifier,
-            referenced_item,
+            identifier: _,
+            referenced_item: _,
         } => todo!(),
         StatementVariant::NewVariable {
-            variable_name,
-            variable_type,
-            variable_value,
-            variable_id,
-            is_mutable,
+            variable_name: _,
+            variable_type: _,
+            variable_value: _,
+            variable_id: _,
+            is_mutable: _,
         } => todo!(),
-        StatementVariant::BasicReference { identifier } => todo!(),
+        StatementVariant::BasicReference { identifier: _ } => todo!(),
         StatementVariant::ArrayReference {
-            variable_reference,
-            index,
+            variable_reference: _,
+            index: _,
         } => todo!(),
         StatementVariant::FieldAccess {
-            variable_reference,
-            field_name,
+            variable_reference: _,
+            field_name: _,
         } => todo!(),
         StatementVariant::Value(value) => value.into_inkwell_value(builder, ctx),
-        StatementVariant::TypeCast(spanned, _) => todo!(),
-        StatementVariant::MathematicalExpression { lhs, symbol, rhs } => todo!(),
-        StatementVariant::NegateValue(spanned) => todo!(),
-        StatementVariant::FunctionCall(FunctionCall {
-            identifier,
-            arguments,
-        }) => todo!(),
-        StatementVariant::SetValue { receiver, value } => todo!(),
-        StatementVariant::ModifyValueArithmetic {
-            receiver,
-            symbol,
-            value,
+        StatementVariant::TypeCast(_spanned, _) => todo!(),
+        StatementVariant::MathematicalExpression {
+            lhs: _,
+            symbol: _,
+            rhs: _,
         } => todo!(),
-        StatementVariant::ReturnValue { value } => todo!(),
-        StatementVariant::Comparison { lhs, ord, rhs } => todo!(),
-        StatementVariant::LogicalOperation { lhs, op, rhs } => todo!(),
+        StatementVariant::NegateValue(_spanned) => todo!(),
+        StatementVariant::FunctionCall(FunctionCall {
+            identifier: _,
+            arguments: _,
+        }) => todo!(),
+        StatementVariant::SetValue {
+            receiver: _,
+            value: _,
+        } => todo!(),
+        StatementVariant::ModifyValueArithmetic {
+            receiver: _,
+            symbol: _,
+            value: _,
+        } => todo!(),
+        StatementVariant::ReturnValue { value: _ } => todo!(),
+        StatementVariant::Comparison {
+            lhs: _,
+            ord: _,
+            rhs: _,
+        } => todo!(),
+        StatementVariant::LogicalOperation {
+            lhs: _,
+            op: _,
+            rhs: _,
+        } => todo!(),
         StatementVariant::If(_) => todo!(),
-        StatementVariant::CodeBlock(spanneds) => todo!(),
-        StatementVariant::Grouping { inner_expr } => todo!(),
-        StatementVariant::Loop(spanneds) => todo!(),
-        StatementVariant::While { condition, body } => todo!(),
-        StatementVariant::ControlFlow(control_flow_type) => todo!(),
-        StatementVariant::ArrayInitialization { values } => todo!(),
-        StatementVariant::GetPointerTo(spanned) => todo!(),
-        StatementVariant::DerefPointer(spanned) => todo!(),
+        StatementVariant::CodeBlock(_spanneds) => todo!(),
+        StatementVariant::Grouping { inner_expr: _ } => todo!(),
+        StatementVariant::Loop(_spanneds) => todo!(),
+        StatementVariant::While {
+            condition: _,
+            body: _,
+        } => todo!(),
+        StatementVariant::ControlFlow(_control_flow_type) => todo!(),
+        StatementVariant::ArrayInitialization { values: _ } => todo!(),
+        StatementVariant::GetPointerTo(_spanned) => todo!(),
+        StatementVariant::DerefPointer(_spanned) => todo!(),
     }
 }

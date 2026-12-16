@@ -34,7 +34,7 @@ pub fn loop_while<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
     // Parse the body of the while statement
     let body = parse_expr_body(tkns)?;
 
-    let body_span = body.span.clone();
+    let body_span = body.span;
 
     Ok(Spanned {
         inner: StatementVariant::While { condition, body },

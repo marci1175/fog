@@ -83,7 +83,7 @@ fn fetch_returned_types(
                 // Store the returned type
                 returned_types.push(Spanned {
                     inner: match &**value {
-                        Some(value) => resolve_statement_type(&value, variable_map, errors)?,
+                        Some(value) => resolve_statement_type(value, variable_map, errors)?,
                         None => Box::new(common::items::Type::Void),
                     },
                     span,

@@ -1,19 +1,15 @@
 use crate::{
     anyhow,
-    error::{SpanInfo, Spanned, analyzer::AnalyzerError},
+    error::{Spanned, analyzer::AnalyzerError},
     imports::{ExternalDeclerationType, ImportType},
     items::Type,
     parser::{
-        CustomItem, FunctionSignature, IdentifierMap, ImportMap, PathMap, StatementVariant,
+        CustomItem, FunctionSignature, IdentifierMap, ImportMap, StatementVariant,
         VariableInformation, VariableMap,
     },
 };
 use anyhow::{Error, Result};
-use bimap::BiMap;
-use indexmap::IndexMap;
-use inkwell::{FloatPredicate, IntPredicate, attributes::Attribute};
-use std::{collections::HashMap, hash::Hash};
-use strum::{EnumDiscriminants, EnumTryAs};
+use std::hash::Hash;
 use strum_macros::Display;
 
 impl<'a, V: VariableInformation> IdentifierMap<'a, V>
@@ -47,22 +43,20 @@ impl<'a, V: VariableInformation> IdentifierMap<'a, V>
         // Lookup from inside the imported items too
         else if let Some(import) = lookup_import(self.imports, identifier) {
             match import {
-                ImportType::File(_) => {
-                    return Err(AnalyzerError::ItemNotCallableAsFunction.into());
-                },
+                ImportType::File(_) => Err(AnalyzerError::ItemNotCallableAsFunction.into()),
                 ImportType::Dependency(imported_path) => {
                     let scope = imported_path.to_vec();
 
-                    if let Some(imported_type) = self.items.get_item(&scope, &identifier) {
+                    if let Some(imported_type) = self.items.get_item(&scope, identifier) {
                         Ok(self::ResolvedItemReference::Type(imported_type.clone()))
                     }
                     else if let Some(imported_fn) =
-                        self.function_sigs.get_item(&scope, &identifier)
+                        self.function_sigs.get_item(&scope, identifier)
                     {
                         Ok(self::ResolvedItemReference::Function(imported_fn.clone()))
                     }
                     else {
-                        return Err(
+                        Err(
                             if !(self.function_sigs.contains_scope(&scope)
                                 || self.items.contains_scope(&scope))
                             {
@@ -71,14 +65,14 @@ impl<'a, V: VariableInformation> IdentifierMap<'a, V>
                             else {
                                 AnalyzerError::IdentifierNotFound.into()
                             },
-                        );
+                        )
                     }
                 },
             }
         }
         // If we could not find anything for the given identifier, we can return an error
         else {
-            return Err(AnalyzerError::IdentifierNotFound.into());
+            Err(AnalyzerError::IdentifierNotFound.into())
         }
     }
 }
@@ -123,22 +117,22 @@ pub fn fetch_struct_field<V: VariableInformation>(
 
             // Check if the returned type has the field specified (`field_name`)
             let member = field
-                .has_member(&*field_name)
+                .has_member(field_name)
                 .ok_or(variable_reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into()))?;
 
             // Return the fetched member
-            return match member {
+            match member {
                 crate::items::MemberType::Field(f) => Ok(f.clone()),
                 crate::items::MemberType::Function(function_signature) => {
                     Ok(function_signature.return_type.clone())
                 },
-            };
+            }
         },
         StatementVariant::InternalCheckedReference {
             identifier,
             referenced_item,
         } => {
-            return Ok(match &**referenced_item {
+            Ok(match &**referenced_item {
                 ResolvedItemReference::Variable => {
                     // It is promised by using an internal checked reference that the reference is present in the correct identifier map
                     (*variable_map.get(identifier).unwrap()).get_type().clone()
@@ -150,16 +144,12 @@ pub fn fetch_struct_field<V: VariableInformation>(
                 _ => {
                     return Err(reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into()));
                 },
-            });
+            })
         },
-        StatementVariant::Grouping { inner_expr } => {
-            return fetch_struct_field(variable_map, inner_expr);
-        },
+        StatementVariant::Grouping { inner_expr } => fetch_struct_field(variable_map, inner_expr),
 
         // Unsupported expression in the field access
-        _ => {
-            return Err(reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into()));
-        },
+        _ => Err(reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into())),
     }
 }
 
@@ -177,39 +167,35 @@ pub fn fetch_function_call<V: VariableInformation>(
 
             // Check if the returned type has the field specified (`field_name`)
             let member = field
-                .has_member(&*field_name)
+                .has_member(field_name)
                 .ok_or(variable_reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into()))?;
 
             // Return the fetched member
-            return match member {
+            match member {
                 crate::items::MemberType::Field(_) => {
                     Err(reference.rewrap_value(AnalyzerError::ItemNotCallableAsFunction.into()))
                 },
                 crate::items::MemberType::Function(function_signature) => {
                     Ok(function_signature.clone())
                 },
-            };
+            }
         },
         StatementVariant::InternalCheckedReference {
             identifier: _,
             referenced_item,
         } => {
-            return Ok(match &**referenced_item {
+            Ok(match &**referenced_item {
                 ResolvedItemReference::Function(function_signature) => function_signature.clone(),
 
                 _ => {
                     // Return a placeholde so that the compilation can continue
                     return Err(reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into()));
                 },
-            });
+            })
         },
-        StatementVariant::Grouping { inner_expr } => {
-            return fetch_function_call(variable_map, inner_expr);
-        },
+        StatementVariant::Grouping { inner_expr } => fetch_function_call(variable_map, inner_expr),
 
         // Unsupported expression in the field access
-        _ => {
-            return Err(reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into()));
-        },
+        _ => Err(reference.rewrap_value(AnalyzerError::ItemFieldNotFound.into())),
     }
 }

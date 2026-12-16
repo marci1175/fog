@@ -3,9 +3,8 @@ use std::collections::HashMap;
 use common::{
     anyhow,
     error::{Spanned, analyzer::AnalyzerError},
-    imports::{ExternalDeclerationType, ImportType},
     items::Type,
-    parser::{CustomItem, FunctionSignature, GlobalContext, IdentifierMap, PathMap},
+    parser::{GlobalContext, IdentifierMap},
     tracing::info,
 };
 

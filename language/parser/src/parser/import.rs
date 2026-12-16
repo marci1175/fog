@@ -38,7 +38,7 @@ use crate::parser::{function::parse_function_signature, ty::parse_type};
 pub fn parse_import_statement<S: Streamable<Spanned<Token>>>(
     tkns: &mut S,
     // Get the current path stack of the currently parsed file
-    current_path_stack: &[String],
+    _current_path_stack: &[String],
     imports: &mut HashMap<String, ImportType>,
 ) -> anyhow::Result<()>
 {

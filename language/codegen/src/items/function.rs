@@ -1,21 +1,21 @@
-use std::{collections::HashMap, ops::Add};
+use std::collections::HashMap;
 
 use common::{
     analyzer::fetch_function_call,
     anyhow,
-    codegen::allocate::{self, VariableInstance, create_new_variable},
+    codegen::allocate::{self, VariableInstance},
     error::{Spanned, codegen::CodeGenError},
     inkwell::{
         builder::Builder,
         context::Context,
         module::Module,
-        types::{AnyType, BasicMetadataTypeEnum, BasicType, FunctionType},
+        types::{BasicMetadataTypeEnum, BasicType, FunctionType},
         values::{BasicMetadataValueEnum, BasicValue, FunctionValue},
     },
-    items::{OrdMap, Type},
+    items::OrdMap,
     parser::{
         FunctionArgumentIdentifier, FunctionArguments, FunctionCall, FunctionDefinition,
-        FunctionSignature, GlobalContext, ItemVisibility, StatementVariant,
+        FunctionSignature, ItemVisibility, StatementVariant,
     },
 };
 
@@ -81,7 +81,7 @@ pub fn generate_fn_body<'ctx>(
                 allocate::VariableInner::SSA(argument),
                 argument.get_type(),
                 Box::new(ty.clone()),
-                &*name,
+                name,
             ),
         );
     }
@@ -96,13 +96,13 @@ pub fn generate_fn_body<'ctx>(
             } => {
                 // Allocate the new variable in the IR
                 let llvm_ty = variable_type
-                    .to_basic_type_enum(&ctx)?
+                    .to_basic_type_enum(ctx)?
                     .ok_or(CodeGenError::InternalVoidTypeVariable)?;
 
-                let allocation = builder.build_alloca(llvm_ty, *&variable_name)?;
+                let allocation = builder.build_alloca(llvm_ty, variable_name)?;
                 builder.build_store(
                     allocation,
-                    fetch_value_of_statement(&ctx, builder, variable_value.get_inner())?,
+                    fetch_value_of_statement(ctx, builder, variable_value.get_inner())?,
                 )?;
 
                 // Store the variable in the variable map
@@ -112,7 +112,7 @@ pub fn generate_fn_body<'ctx>(
                         allocate::VariableInner::Memory(allocation),
                         llvm_ty,
                         variable_type.clone(),
-                        &*variable_name,
+                        variable_name,
                     ),
                 );
             },
@@ -130,8 +130,7 @@ pub fn generate_fn_body<'ctx>(
             }) => {
                 // Fetch the function being called
                 // Build the actual function call from the signature
-                let called_fn =
-                    fetch_function_call(&variables, &*identifier).map_err(|e| e.inner)?;
+                let called_fn = fetch_function_call(&variables, identifier).map_err(|e| e.inner)?;
 
                 let callable_name = called_fn.callable_name(false);
 
@@ -184,7 +183,7 @@ pub fn build_argument_list<'ctx>(
         };
 
         // Enter a value for the slot
-        *slot = Some(fetch_value_of_statement(ctx, builder, &*value)?.into());
+        *slot = Some(fetch_value_of_statement(ctx, builder, value)?.into());
     }
 
     // Iter over all the arguments and unwrap them, if its a None then we should return an error since we failed setting a value to all of the arguments

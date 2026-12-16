@@ -22,7 +22,7 @@ pub fn primitive_type_check(
             StatementVariant::If(inner) => {
                 match resolve_statement_type(&inner.condition, variable_map, errors) {
                     Ok(returned_ty) => {
-                        if &*returned_ty != &Type::Boolean {
+                        if *returned_ty != Type::Boolean {
                             errors.push(
                                 inner
                                     .condition
@@ -36,9 +36,9 @@ pub fn primitive_type_check(
                 }
             },
             StatementVariant::While { condition, .. } => {
-                match resolve_statement_type(&condition, variable_map, errors) {
+                match resolve_statement_type(condition, variable_map, errors) {
                     Ok(returned_ty) => {
-                        if &*returned_ty != &Type::Boolean {
+                        if *returned_ty != Type::Boolean {
                             errors.push(
                                 condition
                                     .rewrap_value(ParserError::ConditionBooleanRequired.into()),
@@ -52,10 +52,10 @@ pub fn primitive_type_check(
             },
             StatementVariant::FunctionCall(FunctionCall {
                 identifier,
-                arguments,
+                arguments: _,
             }) => {
                 // Lookup signature and check types
-                let function = resolve_statement_type(&identifier, variable_map, errors)?;
+                let _function = resolve_statement_type(identifier, variable_map, errors)?;
             },
 
             _ => (),
@@ -65,5 +65,5 @@ pub fn primitive_type_check(
         Ok(true)
     })?;
 
-    return Ok(());
+    Ok(())
 }

@@ -7,7 +7,7 @@ use common::{
 
 use crate::parser::{dbg::combine_span_info, statement::parse_expr, ty::parse_type};
 
-pub fn var_decl<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
+pub fn variable_decleration<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
     tkns: &mut S,
 ) -> anyhow::Result<Spanned<StatementVariant>>
 {

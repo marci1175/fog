@@ -1,66 +1,66 @@
-external printf(msg: string, ...): void;
-struct Vec2 {
+external function printf(msg: string, ...): void;
+public struct Vec2 {
     x: int,
     y: int,
 }
-struct Color {
+public struct Color {
     r: int,
     g: int,
     b: int,
 }
-struct Person {
+public struct Person {
     age: int,
     name: string,
     height_cm: int,
     mood: string,
     day: string,
 }
-struct Item {
+public struct Item {
     id: int,
     name: string,
     count: int,
 }
-struct Inventory {
+public struct Inventory {
     items: array<Item, 16>,
     length: int,
 }
-struct Score {
+public struct Score {
     name: string,
     value: int,
 }
-struct Stats {
+public struct Stats {
     min: int,
     max: int,
     sum: int,
     avg: int,
     grade: string,
 }
-struct TextLine {
+public struct TextLine {
     text: string,
     length: int,
 }
-struct TextDocument {
+public struct TextDocument {
     lines: array<TextLine, 16>,
     count: int,
 }
 
-pub function add(a: int, b: int): int {
+public function add(a: int, b: int): int {
     int r = a + b;
     return r;
 }
-pub function sub(a: int, b: int): int {
+public function sub(a: int, b: int): int {
     int r = a - b;
     return r;
 }
-pub function mul(a: int, b: int): int {
+public function mul(a: int, b: int): int {
     int r = a * b;
     return r;
 }
-pub function divi(a: int, b: int): int {
+public function divi(a: int, b: int): int {
     int r = a / b;
     return r;
 }
-pub function clamp(value: int, lo: int, hi: int): int {
+public function clamp(value: int, lo: int, hi: int): int {
     int res = value;
     if (res < lo) {
         res = lo;
@@ -70,40 +70,40 @@ pub function clamp(value: int, lo: int, hi: int): int {
     }
     return res;
 }
-pub function abs_i(v: int): int {
+public function abs_i(v: int): int {
     if (v < 0) {
         return 0 - v;
     }
     return v;
 }
 
-pub function make_vec2(x: int, y: int): Vec2 {
+public function make_vec2(x: int, y: int): Vec2 {
     Vec2 v = Vec2 { x: x, y: y };
     return v;
 }
-pub function add_vec2(a: Vec2, b: Vec2): Vec2 {
+public function add_vec2(a: Vec2, b: Vec2): Vec2 {
     Vec2 r = Vec2 { x: a.x + b.x, y: a.y + b.y };
     return r;
 }
-pub function dist2(v: Vec2): int {
+public function dist2(v: Vec2): int {
     int xx = v.x * v.x;
     int yy = v.y * v.y;
     int s = xx + yy;
     return s;
 }
 
-pub function make_color(r: int, g: int, b: int): Color {
+public function make_color(r: int, g: int, b: int): Color {
     Color c = Color { r: r, g: g, b: b };
     return c;
 }
-pub function normalize_color(c: Color): Color {
+public function normalize_color(c: Color): Color {
     c.r = clamp(c.r, 0, 255);
     c.g = clamp(c.g, 0, 255);
     c.b = clamp(c.b, 0, 255);
     return c;
 }
 
-pub function empty_inventory(): Inventory {
+public function empty_inventory(): Inventory {
     Item i0 = Item { id: 0, name: "none", count: 0 };
     Item i1 = Item { id: 0, name: "none", count: 0 };
     Item i2 = Item { id: 0, name: "none", count: 0 };
@@ -135,7 +135,7 @@ pub function empty_inventory(): Inventory {
 
     return inv;
 }
-pub function fill_inventory(): Inventory {
+public function fill_inventory(): Inventory {
     Inventory inv = empty_inventory();
 
     Item a = Item { id: 1, name: "Sword", count: 1 };
@@ -152,7 +152,7 @@ pub function fill_inventory(): Inventory {
 
     return inv;
 }
-pub function inv_count(inv: Inventory): int {
+public function inv_count(inv: Inventory): int {
     int s = 0;
 
     if (inv.items[0].count > 0) { s = s + inv.items[0].count; }
@@ -174,7 +174,7 @@ pub function inv_count(inv: Inventory): int {
 
     return s;
 }
-pub function inv_slots(inv: Inventory): int {
+public function inv_slots(inv: Inventory): int {
     int n = 0;
 
     if (inv.items[0].count > 0) { n = n + 1; }
@@ -197,14 +197,14 @@ pub function inv_slots(inv: Inventory): int {
     return n;
 }
 
-pub function make_line(t: string): TextLine {
+public function make_line(t: string): TextLine {
     TextLine l = TextLine {
         text: t,
         length: 0,
     };
     return l;
 }
-pub function make_doc(): TextDocument {
+public function make_doc(): TextDocument {
     TextLine l0 = make_line("Line 0");
     TextLine l1 = make_line("Line 1");
     TextLine l2 = make_line("Line 2");
@@ -237,7 +237,7 @@ pub function make_doc(): TextDocument {
     return doc;
 }
 
-pub function make_scores(): array<Score, 8> {
+public function make_scores(): array<Score, 8> {
     Score s0 = Score { name: "A", value: 10 };
     Score s1 = Score { name: "B", value: 25 };
     Score s2 = Score { name: "C", value: 15 };
@@ -250,7 +250,7 @@ pub function make_scores(): array<Score, 8> {
     array<Score, 8> arr = { s0,s1,s2,s3,s4,s5,s6,s7 };
     return arr;
 }
-pub function stats_of_scores(): Stats {
+public function stats_of_scores(): Stats {
     array<Score,8> s = make_scores();
 
     int v0 = s[0].value;
@@ -307,7 +307,7 @@ pub function stats_of_scores(): Stats {
     return st;
 }
 
-pub function make_person(age: int, name: string, height: int, mood: string, day: string): Person {
+public function make_person(age: int, name: string, height: int, mood: string, day: string): Person {
     Person p = Person {
         age: age,
         name: name,
@@ -317,16 +317,16 @@ pub function make_person(age: int, name: string, height: int, mood: string, day:
     };
     return p;
 }
-pub function set_mood(p: Person, m: string): Person {
+public function set_mood(p: Person, m: string): Person {
     p.mood = m;
     return p;
 }
-pub function set_day_str(p: Person, d: string): Person {
+public function set_day_str(p: Person, d: string): Person {
     p.day = d;
     return p;
 }
 
-pub function main(): int {
+public function main(): int {
     printf("Fog big file start\n");
 
     Person p0 = make_person(18, "Alice", 170, "Neutral", "Monday");

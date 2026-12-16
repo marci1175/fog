@@ -1,9 +1,9 @@
 use common::{
     analyzer::ResolvedItemReference,
-    anyhow::{self, Error},
-    error::{Spanned, analyzer::AnalyzerError, parser::ParserError},
+    anyhow::{self},
+    error::Spanned,
     items::Type,
-    parser::{FunctionCall, FunctionSignature, IdentifierMap, StatementVariant},
+    parser::{IdentifierMap, StatementVariant},
 };
 
 pub fn resolve_identifiers(

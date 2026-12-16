@@ -1,6 +1,6 @@
 use common::{
     anyhow,
-    inkwell::{attributes::Attribute, context::Context, values::FunctionValue},
+    inkwell::{context::Context, values::FunctionValue},
     items::OrdSet,
     parser::CompilerInstruction,
 };
@@ -14,7 +14,7 @@ pub fn add_compiler_hints_to_fn(
     for hint in compiler_hints.iter() {
         function.add_attribute(
             common::inkwell::attributes::AttributeLoc::Function,
-            hint.into_llvm_attribute(&context)?,
+            hint.into_llvm_attribute(context)?,
         );
     }
 

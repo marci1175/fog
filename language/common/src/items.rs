@@ -15,7 +15,7 @@ use inkwell::{
     builder::Builder,
     context::Context,
     types::{BasicType, BasicTypeEnum},
-    values::{BasicValue, BasicValueEnum},
+    values::BasicValueEnum,
 };
 use num::Float;
 use strum::{EnumDiscriminants, EnumTryAs};
@@ -201,9 +201,7 @@ impl Value
                 BasicValueEnum::IntValue(ctx.i64_type().const_int(*value as u64, true))
             },
             Value::F64(value) => BasicValueEnum::FloatValue(ctx.f64_type().const_float(value.0)),
-            Value::U64(value) => {
-                BasicValueEnum::IntValue(ctx.i64_type().const_int(*value as u64, false))
-            },
+            Value::U64(value) => BasicValueEnum::IntValue(ctx.i64_type().const_int(*value, false)),
             Value::I32(value) => {
                 BasicValueEnum::IntValue(ctx.i32_type().const_int(*value as u64, true))
             },
@@ -226,7 +224,7 @@ impl Value
                 BasicValueEnum::IntValue(ctx.i8_type().const_int(*value as u64, false))
             },
             Value::String(value) => {
-                let array = allocate_string(ctx.i8_type(), &*value);
+                let array = allocate_string(ctx.i8_type(), value);
                 let array_type = array.get_type();
 
                 // Allocate stack storage for the array
@@ -259,21 +257,25 @@ impl Value
                 )
             },
             Value::Struct {
-                name,
-                fields,
-                values,
-                attributes,
+                name: _,
+                fields: _,
+                values: _,
+                attributes: _,
             } => {
                 todo!()
             },
-            Value::Array { ty, len } => {
+            Value::Array { ty: _, len: _ } => {
                 todo!()
             },
-            Value::Enum { name, ty, variants } => {
+            Value::Enum {
+                name,
+                ty: _,
+                variants,
+            } => {
                 variants.get(name);
                 todo!()
             },
-            Value::Pointer { address, ty } => {
+            Value::Pointer { address, ty: _ } => {
                 let builder = ctx.create_builder();
                 let ptr = builder.build_int_to_ptr(
                     ctx.i64_type().const_int(*address as u64, false),
@@ -338,6 +340,7 @@ impl Value
     }
 }
 
+/// NOTICE: [`TypeToken`]-s can automaitcally be converted to certain types.
 #[derive(Debug, Clone, Default, Eq, Hash, EnumTryAs, EnumDiscriminants)]
 pub enum Type
 {
@@ -711,7 +714,7 @@ impl Type
     {
         match self {
             Type::Struct {
-                name,
+                name: _,
                 fields,
                 attributes,
             } => {
@@ -719,14 +722,14 @@ impl Type
                     .impl_fn_list
                     .get(ident)
                     .map(|(s, _)| MemberType::Function(s))
-                    .or(fields.get(ident).map(|field| MemberType::Field(field)))
+                    .or(fields.get(ident).map(MemberType::Field))
             },
             Type::Trait {
-                name,
-                access_path,
+                name: _,
+                access_path: _,
                 functions,
-            } => functions.get(ident).map(|f| MemberType::Function(f)),
-            Type::TraitObject(ord_set) => todo!(),
+            } => functions.get(ident).map(MemberType::Function),
+            Type::TraitObject(_ord_set) => todo!(),
 
             _ => None,
         }

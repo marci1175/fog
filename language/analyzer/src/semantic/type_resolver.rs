@@ -7,7 +7,6 @@ use common::{
         CustomItem, FunctionArgumentIdentifier, FunctionCall, FunctionSignature, StatementVariant,
         VariableMap,
     },
-    tracing::field,
 };
 
 use crate::semantic::control_flow_resolver::verify_control_flow;

@@ -1,5 +1,4 @@
 use std::{
-    backtrace,
     fs::{self},
     path::PathBuf,
 };
@@ -279,7 +278,7 @@ impl CompilerInstance
 
         // Check if the folder is present inside the dependencies folder
         let dependencies =
-            verify_dependencies_fs(self.root_dir.join("deps").into(), &self.config.dependencies)?;
+            verify_dependencies_fs(self.root_dir.join("deps"), &self.config.dependencies)?;
 
         // Create jobs for the compiler from the dependencies
         for (name, path, last_modified, info) in dependencies {

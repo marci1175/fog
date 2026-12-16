@@ -4,7 +4,7 @@ use crate::parser::{
     statement_variants::{
         conditionals::conditional_expr,
         loops::{loop_for, loop_while},
-        variables::var_decl,
+        variables::variable_decleration,
     },
 };
 use common::{
@@ -30,7 +30,7 @@ pub fn parse_statement<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
         Some(Token::For) => loop_for(tkns)?,
         // These expression should end at the `;` terminator since they are set size expressions.
         Some(Token::Variable) | Some(Token::Const) => {
-            let return_val = var_decl(&mut child_iterator_until(
+            let return_val = variable_decleration(&mut child_iterator_until(
                 tkns,
                 &TokenDiscriminants::SemiColon,
                 ParserError::SyntaxError(SyntaxError::MissingSemiColon),
@@ -43,6 +43,10 @@ pub fn parse_statement<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
             )?;
 
             return_val
+        },
+        Some(Token::TypeDefinition(_)) => {
+            // When the code features a variable initalization without a specified const or var keyword we should just return an error here.
+            return Err(ParserError::SyntaxError(SyntaxError::InvalidVariableDefinition).into());
         },
         None => {
             return Err(ParserError::EOF.into());
@@ -100,6 +104,8 @@ pub fn parse_expr<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
                 }
             },
 
+            Token::OpenBraces => parse_struct_init(tkns, stmt)?,
+
             // Indexing
             Token::OpenSquareBrackets => parse_indexing(tkns, stmt, &tkn)?,
 
@@ -135,6 +141,14 @@ pub fn parse_expr<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
     }
 
     Ok(stmt)
+}
+
+fn parse_struct_init<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
+    tkns: &mut S,
+    stmt: Spanned<StatementVariant>,
+) -> Result<Spanned<StatementVariant>, anyhow::Error>
+{
+    return Ok(todo!());
 }
 
 fn parse_set_value<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
@@ -290,7 +304,7 @@ fn fetch_base_expression<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
     }
     else {
         if let Some(tkn) = tkns.consume().cloned() {
-            match tkn.get_inner() {
+            match dbg!(&tkn.get_inner()) {
                 Token::Identifier(ident) => {
                     // Conume the next token
                     // Call a recursive function here which will resolve the expression after the variable's name.

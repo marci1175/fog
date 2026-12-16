@@ -4,15 +4,15 @@ use inkwell::values::ArrayValue;
 
 use crate::{
     error::{Spanned, codegen::CodeGenError},
-    items::{Type, Value},
+    items::Type,
     parser::{StatementVariant, UniqueId, VariableInformation},
 };
-use anyhow::{self, Result, bail, ensure};
+use anyhow::{self, Result, bail};
 use inkwell::{
     builder::Builder,
     context::Context,
-    types::{ArrayType, BasicMetadataTypeEnum, BasicTypeEnum},
-    values::{BasicMetadataValueEnum, BasicValueEnum, InstructionValue, IntValue, PointerValue},
+    types::BasicTypeEnum,
+    values::{BasicValueEnum, InstructionValue, IntValue, PointerValue},
 };
 
 pub fn allocate_string<'a>(
