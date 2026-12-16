@@ -5,3 +5,4 @@
 /dependency-manager/target
 deps/
 language/codegen/compiler-ir
+*DS_Store
