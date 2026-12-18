@@ -7,3 +7,4 @@ description = "Testing suite for the compiler."
 [dependencies]
 anyhow = "1.0.105"
 frontend = { path = "../frontend" }
+common = { path = "../common" }

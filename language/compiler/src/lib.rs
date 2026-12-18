@@ -35,8 +35,6 @@ impl CompilerInstance
     ) -> anyhow::Result<Self>
     {
         // Read config file
-        // TODO: Convert every path to be unix compatible
-
         let config_file = fs::read_to_string(project_root_dir.join("config.toml"))
             .map_err(|_| ApplicationError::ConfigNotFound(project_root_dir.clone()))?;
 
