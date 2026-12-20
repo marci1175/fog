@@ -2,9 +2,12 @@
 name = "tests"
 version = "0.1.0"
 edition = "2024"
-description = "Testing suite for the compiler."
+description = "Testing suite for the fog compiler."
 
 [dependencies]
 anyhow = "1.0.105"
 frontend = { path = "../frontend" }
 common = { path = "../common" }
+
+[build-dependencies]
+chrono = "0.4.46"

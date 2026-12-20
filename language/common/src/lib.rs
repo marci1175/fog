@@ -1,5 +1,9 @@
 #![feature(f16)]
 
+/// Specifies the global version of the fog language compiler.
+/// Whenever someone asks what the current version of fog is they're asking about this constant lol.
+pub const FOG_VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub const DEFAULT_COMPILER_ADDRESS_SPACE_SIZE: u16 = 0;
 
 /// LLVM-IR generation code with inkwell

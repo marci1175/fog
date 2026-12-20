@@ -166,7 +166,7 @@ fn main() -> common::anyhow::Result<()>
                 }
             }
         },
-        CliCommand::Version => info!("Build version: {}", env!("CARGO_PKG_VERSION")),
+        CliCommand::Version => info!("Build version: {}", common::FOG_VERSION),
         CliCommand::New { path } => {
             info!("Creating project folders...");
             let path_s = path.display().to_string();
