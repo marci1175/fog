@@ -24,7 +24,7 @@ pub struct ProjectConfig
     pub version: String,
 
     /// The default directory the compiler puts the emitted arctifacts
-    pub build_path: String,
+    pub build_path: PathBuf,
 
     /// Extra object files or linkable files which are additionally linked during the linking process
     pub additional_linking_material: Vec<PathBuf>,
@@ -47,7 +47,7 @@ impl Default for ProjectConfig
             features: None,
             remote_compiler_workers: None,
             version: "0.0.1".to_string(),
-            build_path: "out".to_string(),
+            build_path: PathBuf::from("out"),
             additional_linking_material: Vec::new(),
             dependencies: HashMap::new(),
             root_path: PathBuf::new(),

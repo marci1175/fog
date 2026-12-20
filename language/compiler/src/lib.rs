@@ -169,6 +169,9 @@ impl CompilerInstance
         let mut artifacts = Vec::new();
 
         for (name, (module, _)) in modules {
+            // Verify that the module generated is valid
+            module.verify()?;
+
             if self.is_release {
                 module
                     .run_passes(passes, &target_machine, PassBuilderOptions::create())
@@ -228,7 +231,7 @@ impl CompilerInstance
             BuildManifest {
                 build_arctifact_paths: artifacts,
                 additional_linking_material: self.config.additional_linking_material.clone(),
-                build_path: self.config.build_path.clone().into(),
+                build_path: self.config.build_path.clone(),
                 build_type: if self.config.is_library {
                     common::compiler::BuildType::Library
                 }

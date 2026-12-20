@@ -10,7 +10,7 @@ members = [
     "language/linker", 
     "language/parser", 
     "lsp",
-    "benchmark", "language/tests", 
+    "benchmark", "language/testing", 
     # "distributed-compiler", 
     # "dependency-manager/backend", 
     # "dependency-manager/frontend"

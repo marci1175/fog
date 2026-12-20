@@ -144,11 +144,11 @@ pub fn parse_expr<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
 }
 
 fn parse_struct_init<S: Streamable<Spanned<Token>> + std::fmt::Debug>(
-    tkns: &mut S,
-    stmt: Spanned<StatementVariant>,
+    _tkns: &mut S,
+    _stmt: Spanned<StatementVariant>,
 ) -> Result<Spanned<StatementVariant>, anyhow::Error>
 {
-    return Ok(todo!());
+    Ok(todo!())
 }
 
 fn parse_set_value<S: Streamable<Spanned<Token>> + std::fmt::Debug>(

@@ -1,5 +1,0 @@
-build_arctifact_paths = ["/Users/marci/fog/test_project/out/test_debug_0.0.1.ll", "/Users/marci/fog/test_project/out/test_project_debug_0.0.1.ll"]
-additional_linking_material = []
-build_path = "out"
-project_name = "test_project"
-build_type = "Executable"
