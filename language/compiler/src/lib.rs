@@ -12,7 +12,7 @@ use common::{
     imports::ImportType,
     inkwell::{context::Context, passes::PassBuilderOptions},
     items::{OrdSet, Type},
-    parser::{GlobalContext, ItemVisibility, Stream, Streamable},
+    parser::{GlobalContext, ItemVisibility, Stream},
     toml,
     tracing::{error, info},
 };
@@ -84,51 +84,27 @@ impl CompilerInstance
             }
         }
 
-        // Analyze the whole project
-        // This includes type resolving (widening type for numbers), type checking, semantic analysis
-        let output = analyzer::start_analysis(&mut global_context)?;
-
-        if !output.is_empty() {
-            error!(
-                "{} errors found.",
-                output.iter().map(|(_, errs)| errs.len()).sum::<usize>()
-            );
-
-            // Iter over all the outputs, if there are any and stop codegen as the code is invalid.
-            // It does not really matter if the fn paths are being stored in an efficient way as code is going to quit anyway after printing out the errors.
-            for (path, errors) in output {
-                // Print out the errors from a given function
-                for err in errors {
-                    let error = SpannedError {
-                        error: err.inner,
-                        file: global_context
-                            .parsed_files
-                            .get(&path)
-                            .cloned()
-                            .unwrap_or_default(),
-                        span: err.span,
-                    };
-
-                    // Display error in cli
-                    error!("{error}");
-
-                    // If this is a debug build we should also display the backtrace of the encountered error
-                    #[cfg(debug_assertions)]
-                    {
-                        info!("\n{}", error.error.backtrace());
-                    }
-                }
-            }
-
-            // Return an error and abandon compilation
-            return Err(ApplicationError::CompileFail.into());
-        }
-        else {
-            info!("No errors found during analysis.");
-        }
+        analyze_project(&mut global_context)?;
 
         // Generate LLVM IR for the global context and return the output of the generation
         self.generate_ir(&global_context, build_cache, &root_path)
+    }
+
+    pub fn compile_file(
+        &self,
+        path: &PathBuf,
+    ) -> anyhow::Result<(BuildManifest, Option<BuildCache>)>
+    {
+        let root_path = vec![self.config.name.clone()];
+
+        // The global context for the whole project
+        // This function basically generates all of the ASTs for all of the dependencies and source files and puts them into one global context.
+        let mut global_context = self.generate_single_ast(path)?;
+
+        analyze_project(&mut global_context)?;
+
+        // Generate LLVM IR for the global context and return the output of the generation
+        self.generate_ir(&global_context, None, &root_path)
     }
 
     fn generate_ir(
@@ -249,6 +225,7 @@ impl CompilerInstance
         ))
     }
 
+    /// Compiles all of the source files which are linked to the main entrypoint of the project (even indirectly)
     fn generate_asts(&self, build_cache: Option<&BuildCache>) -> Result<GlobalContext>
     {
         let parser_settings = Settings::new(self.config.clone(), self.enabled_features.clone());
@@ -261,27 +238,45 @@ impl CompilerInstance
         // This is also a way of navigating between imported source files via their relative path.
         let src_path = self.root_dir.join("src").join("main.f");
 
-        let module_path = vec![name];
-
         info!("Compiling `{}`...", self.config.name);
 
         // Parse "main.f" (The main entrypoint of the project)
         // If "main.f" imports any other files those will get parsed too
-        let parsing_result =
-            parse_src_file(&parser_settings, &module_path, &mut g_context, src_path);
+        parse_src_file(&parser_settings, &[name], &mut g_context, &src_path)?;
 
-        // Check if the parsing resulted in any errors, if yes display this error message
-        if parsing_result.is_err() {
-            error!("Parsing error occured, parsing cannot continue.")
-        }
+        self.verify_compile_dependencies(build_cache, &mut g_context)?;
 
-        parsing_result?;
+        Ok(g_context)
+    }
 
-        // Check if the folder is present inside the dependencies folder
+    /// Compiles a single source file provided at the path.
+    /// This is used for the testing suite when we only want to compile a single source file by itself.
+    /// This function does not compile any dependency.
+    fn generate_single_ast(&self, path: &PathBuf) -> Result<GlobalContext>
+    {
+        let parser_settings = Settings::new(self.config.clone(), self.enabled_features.clone());
+        let name = self.config.name.clone();
+
+        // A global GlobalContext holds all of the context files' items.
+        let mut g_context = GlobalContext::new(self.config.name.clone());
+
+        // Parse "main.f" (The main entrypoint of the project)
+        // If "main.f" imports any other files those will get parsed too
+        parse_src_file(&parser_settings, &[name], &mut g_context, path)?;
+
+        Ok(g_context)
+    }
+
+    /// Verifies the location of the dependencies in the file system and creates a compile job for each dependency.
+    fn verify_compile_dependencies(
+        &self,
+        build_cache: Option<&BuildCache>,
+        g_context: &mut GlobalContext,
+    ) -> Result<(), anyhow::Error>
+    {
         let dependencies =
             verify_dependencies_fs(self.root_dir.join("deps"), &self.config.dependencies)?;
 
-        // Create jobs for the compiler from the dependencies
         for (name, path, last_modified, info) in dependencies {
             // If a cache has been passed in check whether we have to create a job for the dependency
             if let Some(cache) = build_cache {
@@ -326,15 +321,65 @@ impl CompilerInstance
             g_context.append_global_ctx(job.generate_asts(None)?)?;
         }
 
-        Ok(g_context)
+        Ok(())
     }
+}
+
+/// Analyzes and displays the errors encountered in the project.
+/// Analysis also implies integer size, variable resolving - etc, thus the need for a mutable reference.
+fn analyze_project(global_context: &mut GlobalContext) -> Result<(), anyhow::Error>
+{
+    // COllect the errors encountered into a vec
+    let output = analyzer::start_analysis(global_context)?;
+
+    // Display the errors if we have any.
+    if !output.is_empty() {
+        error!(
+            "{} errors found.",
+            output.iter().map(|(_, errs)| errs.len()).sum::<usize>()
+        );
+
+        // Iter over all the outputs, if there are any and stop codegen as the code is invalid.
+        // It does not really matter if the fn paths are being stored in an efficient way as code is going to quit anyway after printing out the errors.
+        for (path, errors) in output {
+            // Print out the errors from a given function
+            for err in errors {
+                let error = SpannedError {
+                    error: err.inner,
+                    file: global_context
+                        .parsed_files
+                        .get(&path)
+                        .cloned()
+                        .unwrap_or_default(),
+                    span: err.span,
+                };
+
+                // Display error in cli
+                error!("{error}");
+
+                // If this is a debug build we should also display the backtrace of the encountered error
+                #[cfg(debug_assertions)]
+                {
+                    info!("\n{}", error.error.backtrace());
+                }
+            }
+        }
+
+        // Return an error and abandon compilation
+        return Err(ApplicationError::CompileFail.into());
+    }
+    else {
+        info!("No errors found during analysis.");
+    }
+
+    Ok(())
 }
 
 fn parse_src_file(
     parser_settings: &Settings,
     module_path: &[String],
     g_context: &mut GlobalContext,
-    src_path: PathBuf,
+    src_path: &PathBuf,
 ) -> Result<(), anyhow::Error>
 {
     let file_contents = fs::read_to_string(&src_path).map_err(|_| {
@@ -377,7 +422,7 @@ fn parse_src_file(
                     src_path.extend(path);
 
                     // Parse imported source file
-                    parse_src_file(parser_settings, &module_path, g_context, src_path)?;
+                    parse_src_file(parser_settings, &module_path, g_context, &src_path)?;
                 }
                 else {
                     continue;

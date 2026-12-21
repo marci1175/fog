@@ -29,7 +29,7 @@ fn main() -> anyhow::Result<()>
     let current_working_dir = env::current_dir()?;
     let arguments = TesterArguments::parse();
 
-    let compiler = CompilerInstance {
+    let mut compiler = CompilerInstance {
         is_release: arguments.release,
         config: ProjectConfig {
             build_path: current_working_dir.join("out"),
@@ -50,7 +50,7 @@ fn main() -> anyhow::Result<()>
             let absolute_path = current_working_dir.join(&directory);
             let mut tests: HashMap<PathBuf, Vec<Testcase>> = HashMap::new();
 
-            extract_tests(&compiler, absolute_path, &mut tests)?;
+            extract_tests(&mut compiler, absolute_path, &mut tests)?;
 
             // Create a new valid schema instance
             let schema = TestingSchema {
@@ -91,8 +91,20 @@ fn main() -> anyhow::Result<()>
     Ok(())
 }
 
+use std::path::Path;
+
+/// P100 function implemented by non other than claude
+fn path_hash(path: &Path) -> String {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for &byte in path.as_os_str().as_encoded_bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    format!("{hash:016x}") // 16 hex chars
+}
+
 fn extract_tests(
-    compiler: &CompilerInstance,
+    compiler: &mut CompilerInstance,
     base_path: std::path::PathBuf,
     tests: &mut HashMap<PathBuf, Vec<Testcase>>,
 ) -> Result<(), anyhow::Error>
@@ -127,12 +139,18 @@ fn extract_tests(
 }
 
 pub fn create_testcase_from_file(
-    compiler: &CompilerInstance,
+    compiler: &mut CompilerInstance,
     path: &PathBuf,
 ) -> anyhow::Result<Testcase>
 {
+    // Generate a hash based on the path and modify the compiler's name so that when writing the acutal LLVM-IR to dis there wont be any collisions.
+    // This is extremely janky code but im planning on removing this anyway.
+    compiler.config.name = path_hash(path);
+
     // Run the actual source file to be able to know what the expected output should be.
-    let (_manifest, _cache) = compiler.compile(None)?;
+    let (manifest, _cache) = compiler.compile_file(path)?;
+
+    
 
     Ok(Testcase {
         path: path.clone(),
