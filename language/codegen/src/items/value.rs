@@ -14,9 +14,19 @@ pub fn fetch_value_of_statement<'ctx>(
 {
     match stmt {
         StatementVariant::InternalCheckedReference {
-            identifier: _,
-            referenced_item: _,
-        } => todo!(),
+            identifier,
+            referenced_item,
+        } => {
+            match &**referenced_item {
+                common::analyzer::ResolvedItemReference::Variable => todo!(),
+                common::analyzer::ResolvedItemReference::Type(custom_item) => todo!(),
+                common::analyzer::ResolvedItemReference::Function(function_signature) => todo!(),
+                common::analyzer::ResolvedItemReference::Static(_) => todo!(),
+                common::analyzer::ResolvedItemReference::Placeholder => todo!(),
+            }
+
+            todo!()
+        },
         StatementVariant::NewVariable {
             variable_name: _,
             variable_type: _,

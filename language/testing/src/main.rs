@@ -94,7 +94,8 @@ fn main() -> anyhow::Result<()>
 use std::path::Path;
 
 /// P100 function implemented by non other than claude
-fn path_hash(path: &Path) -> String {
+fn path_hash(path: &Path) -> String
+{
     let mut hash: u64 = 0xcbf29ce484222325;
     for &byte in path.as_os_str().as_encoded_bytes() {
         hash ^= u64::from(byte);
@@ -150,7 +151,7 @@ pub fn create_testcase_from_file(
     // Run the actual source file to be able to know what the expected output should be.
     let (manifest, _cache) = compiler.compile_file(path)?;
 
-    
+    dbg!(&manifest);
 
     Ok(Testcase {
         path: path.clone(),

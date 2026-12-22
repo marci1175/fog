@@ -164,22 +164,31 @@ pub fn build_argument_list<'ctx>(
         vec![None; functions_sig_arguments.arguments.len()];
 
     for (ident, value) in argument_values.iter() {
-        let slot: &mut Option<BasicMetadataValueEnum> = match ident {
+        let idx_query = match ident {
             FunctionArgumentIdentifier::Identifier(name) => {
-                let (idx, _, (_, _)) = argument_list
-                    .get_full(name)
-                    .ok_or(CodeGenError::InternalInvalidNamedArgument)?;
-
-                &mut passed_argument_list[idx]
+                argument_list.get_full(name).map(|(idx, _, _)| idx)
             },
             FunctionArgumentIdentifier::Order(_) => {
-                let idx = passed_argument_list
+                passed_argument_list
                     .iter_mut()
                     .position(|arg| arg.is_none())
-                    .ok_or(CodeGenError::InternalFunctionArgumentCount)?;
-
-                &mut passed_argument_list[idx]
             },
+        };
+
+        // Fetch a mutable reference to the slot in the codegen
+        // If the index is not found that means that the argument is not present in the function signature
+        // this means that there is an invalid amount of arguments or there is an ellipsis present
+        let slot: &mut Option<BasicMetadataValueEnum> = {
+            if let Some(idx) = idx_query {
+                &mut passed_argument_list[idx]
+            }
+            else if functions_sig_arguments.ellipsis_present {
+                passed_argument_list.push(None);
+                passed_argument_list.last_mut().unwrap()
+            }
+            else {
+                return Err(CodeGenError::InternalFunctionArgumentCount.into());
+            }
         };
 
         // Enter a value for the slot

@@ -278,8 +278,12 @@ fn resolve_numerical_size_in_statement(
                                 // Resolve its argument recursively
                                 resolve_numerical_size_in_statement(value, errors, Some(ty))?;
                             }
+                            else if function_signature.args.ellipsis_present {
+                                // It is possible we have exhausted every named argument after these we should let the user pass in whatever they want since the ellipsis allows that.
+                                continue;
+                            }
                             else {
-                                // Store error of the argument nad continue parsing
+                                // Store error of the argument and continue parsing
                                 errors.push(Spanned {
                                     inner: {
                                         if let FunctionArgumentIdentifier::Order(argument_idx) =
